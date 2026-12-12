@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Devlook</string>
+    <string name="slogan">Ваш Код.\nВсегда Рядом.</string>
+    <string name="lead">Репозитории и проекты GitHub в вашем кармане.</string>
+    <string name="bt_login">Войти через токен</string>
+    <string name="github_permissions_required">Приложению нужен доступ к репозиториям,\nissues и PR. Вы можете отозвать токен\nв настройках GitHub в любой момент.</string>
+    <string name="tf_token_placeholder">Твой токен</string>
+    <string name="icon_search_repository">Поиск по репозиториям</string>
+    <string name="repository">Репозитории</string>
+    <string name="clear">Очистить</string>
 </resources>
