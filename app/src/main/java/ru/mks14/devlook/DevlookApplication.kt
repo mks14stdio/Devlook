@@ -10,6 +10,7 @@ import org.koin.core.context.startKoin
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import ru.mks14.devlook.data.di.networkModule
+import ru.mks14.devlook.data.di.repositoryModule
 import ru.mks14.devlook.data.di.sessionModule
 import ru.mks14.devlook.ui.screen.auth.LoginViewModel
 
@@ -35,7 +36,7 @@ class DevlookApplication : Application() {
             }
 
             androidContext(this@DevlookApplication)
-            modules(networkModule, app, sessionModule, viewModel)
+            modules(networkModule, app, sessionModule, viewModel, repositoryModule)
         }
     }
 }
