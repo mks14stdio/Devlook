@@ -22,4 +22,16 @@ class TreeRepositoryImpl(
             recursive = if (recursive) "1" else null
         ).toDomain()
     }
+
+    override suspend fun getBlob(
+        owner: String,
+        repo: String,
+        sha: String
+    ): Result<String> = runCatching {
+        githubApi.getBlob(
+            owner = owner,
+            repo = repo,
+            sha = sha
+        ).toDomain()
+    }
 }

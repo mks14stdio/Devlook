@@ -9,4 +9,11 @@ interface TreeRepository {
         sha: String,
         recursive: Boolean = false
     ): Result<Content.Tree>
+
+    suspend fun getBlob(
+        owner: String,
+        repo: String,
+        sha: String,
+    ): Result<String>
+
 }

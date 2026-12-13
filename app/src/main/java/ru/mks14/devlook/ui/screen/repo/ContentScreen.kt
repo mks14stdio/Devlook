@@ -1,10 +1,17 @@
 package ru.mks14.devlook.ui.screen.repo
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -22,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -74,7 +82,11 @@ private fun ContentScreen(
         topBar = { ContentTopAppBar(path = path, onBack = onBack) },
         modifier = modifier
     ) { innerPadding ->
-        Surface(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        Surface(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
             when (state) {
                 ContentUIState.Loading -> Box(
                     modifier = Modifier.fillMaxSize(),
@@ -102,6 +114,45 @@ private fun ContentScreen(
                     files = state.tree.files,
                     onContentClick = onContentClick
                 )
+
+                is ContentUIState.SuccessBlob -> {
+                    val horizontalScrollState = rememberScrollState()
+
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .horizontalScroll(horizontalScrollState)
+                        ) {
+                            itemsIndexed(
+                                items = state.data,
+                                key = { index, _ -> index }
+                            ) { index, line ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "${index + 1}",
+                                        modifier = Modifier
+                                            .widthIn(min = 40.dp)
+                                            .padding(end = 12.dp),
+                                        textAlign = TextAlign.End,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                    Text(
+                                        text = line,
+                                        fontFamily = FontFamily.Monospace,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

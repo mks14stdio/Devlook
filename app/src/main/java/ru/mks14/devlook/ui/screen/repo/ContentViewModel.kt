@@ -14,6 +14,7 @@ sealed interface ContentUIState {
     object Loading : ContentUIState
     object Error : ContentUIState
     object NotViewable : ContentUIState
+    data class SuccessBlob(val data: List<String>) : ContentUIState
     data class Success(val tree: Content.Tree) : ContentUIState
 }
 
@@ -37,26 +38,35 @@ class ContentViewModel(
     }
 
     private fun load() {
-        if (isFile) {
-            _state.value = ContentUIState.NotViewable
-            return
-        }
-
         viewModelScope.launch {
             _state.value = ContentUIState.Loading
 
             _state.value = try {
-                ContentUIState.Success(
-                    tree = treeRepository.getTree(
+                if (isFile) {
+                    val source = treeRepository.getBlob(
                         owner = ownerLogin,
                         repo = repositoryName,
                         sha = sha
                     ).getOrThrow()
-                )
+
+                    ContentUIState.SuccessBlob(data = source.lines())
+                } else {
+                    ContentUIState.Success(
+                        tree = treeRepository.getTree(
+                            owner = ownerLogin,
+                            repo = repositoryName,
+                            sha = sha
+                        ).getOrThrow()
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                ContentUIState.Error
+                if (isFile) {
+                    ContentUIState.NotViewable
+                } else {
+                    ContentUIState.Error
+                }
             }
         }
     }

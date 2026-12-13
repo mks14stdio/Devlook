@@ -3,6 +3,7 @@ package ru.mks14.devlook.data.network
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
+import ru.mks14.devlook.data.network.dto.BlobDto
 import ru.mks14.devlook.data.network.dto.BranchDto
 import ru.mks14.devlook.data.network.dto.CommitDto
 import ru.mks14.devlook.data.network.dto.RepoDto
@@ -42,6 +43,13 @@ interface GithubApi {
         @Path("sha") sha: String,
         @Query("recursive") recursive: String? = null
     ): TreeDto
+
+    @GET("repos/{owner}/{repo}/git/blobs/{sha}")
+    suspend fun getBlob(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("sha") sha: String,
+    ): BlobDto
 
     @GET("/repos/{owner}/{repo}/commits/{sha}")
     suspend fun getCommit(
