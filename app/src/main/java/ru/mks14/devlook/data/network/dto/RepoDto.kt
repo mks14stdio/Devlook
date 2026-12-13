@@ -6,7 +6,8 @@ import ru.mks14.devlook.domain.model.Repo
 
 @Serializable
 data class Owner(
-    val id: Long
+    val id: Long,
+    val login: String
 )
 
 @Serializable
@@ -30,6 +31,7 @@ data class RepoDto(
 fun RepoDto.toDomain(): Repo = Repo(
     id = id,
     name = name,
+    ownerLogin = owner.login,
     description = description,
     isFork = fork,
     isPrivate = isPrivate,

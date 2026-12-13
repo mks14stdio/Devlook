@@ -7,6 +7,7 @@ data class Repo(
     val isFork: Boolean,
     val isPrivate: Boolean,
     val ownerId: Long,
+    val ownerLogin: String,
     val defaultBranch: String,
     val starsCount: Long,
     val language: String?,
