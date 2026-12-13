@@ -46,14 +46,14 @@ import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.Repo
 import ru.mks14.devlook.ui.navigation.HomeRoute
 
-fun EntryProviderScope<NavKey>.homeScreen() {
+fun EntryProviderScope<NavKey>.homeScreen(onRepo: (Repo) -> Unit) {
     entry<HomeRoute> {
-        HomeScreen()
+        HomeScreen(onRepo = onRepo)
     }
 }
 
 @Composable
-private fun HomeScreen(modifier: Modifier = Modifier) {
+private fun HomeScreen(modifier: Modifier = Modifier, onRepo: (Repo) -> Unit = {}) {
     val viewModel: HomeViewModel = koinViewModel()
     val repos = viewModel.repos.collectAsLazyPagingItems()
 
@@ -65,15 +65,15 @@ private fun HomeScreen(modifier: Modifier = Modifier) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            HomeContent(repos = repos)
+            HomeContent(repos = repos, onRepo = onRepo)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeContent(
     repos: LazyPagingItems<Repo>,
+    onRepo: (Repo) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val refresh = repos.loadState.refresh
@@ -117,11 +117,11 @@ private fun HomeContent(
                         key = { index -> repos.peek(index)?.id ?: index }
                     ) { index ->
                         repos[index]?.let { repo ->
-                            RepoItem(repo = repo, onClick = {})
+                            RepoItem(repo = repo, onClick = { onRepo(repo) })
                         }
                     }
 
-                    when (val append = repos.loadState.append) {
+                    when (repos.loadState.append) {
                         is LoadState.Loading -> item(key = "append_loading") {
                             Box(
                                 modifier = Modifier

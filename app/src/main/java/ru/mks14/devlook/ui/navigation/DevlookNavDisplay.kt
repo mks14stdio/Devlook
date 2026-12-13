@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import ru.mks14.devlook.ui.screen.home.homeScreen
+import ru.mks14.devlook.ui.screen.repo.repoScreen
 
 
 @Composable
@@ -40,7 +41,17 @@ fun DevlookNavDisplay(modifier: Modifier = Modifier) {
         modifier = modifier,
         onBack = { backStack.removeLastOrNull() },
         entryProvider = entryProvider {
-            homeScreen()
+            homeScreen { repo ->
+                backStack.add(
+                    RepoRoute(
+                        owner = repo.ownerLogin,
+                        repoName = repo.name
+                    )
+                )
+            }
+            repoScreen {
+                backStack.removeLastOrNull()
+            }
         }
     )
 }
