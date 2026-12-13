@@ -14,6 +14,7 @@ import ru.mks14.devlook.data.di.repositoryModule
 import ru.mks14.devlook.data.di.sessionModule
 import ru.mks14.devlook.ui.screen.auth.LoginViewModel
 import ru.mks14.devlook.ui.screen.home.HomeViewModel
+import ru.mks14.devlook.ui.screen.repo.ContentViewModel
 import ru.mks14.devlook.ui.screen.repo.RepoViewModel
 
 class DevlookApplication : Application() {
@@ -46,6 +47,15 @@ class DevlookApplication : Application() {
                         repoRepository = get(),
                         treeRepository = get(),
                         commitRepository = get()
+                    )
+                }
+                viewModel { (ownerLogin: String, repositoryName: String, sha: String, isFile: Boolean) ->
+                    ContentViewModel(
+                        ownerLogin = ownerLogin,
+                        repositoryName = repositoryName,
+                        sha = sha,
+                        isFile = isFile,
+                        treeRepository = get()
                     )
                 }
             }

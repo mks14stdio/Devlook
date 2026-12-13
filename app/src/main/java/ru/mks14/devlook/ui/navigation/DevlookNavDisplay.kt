@@ -10,7 +10,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import ru.mks14.devlook.domain.model.Content
 import ru.mks14.devlook.ui.screen.home.homeScreen
+import ru.mks14.devlook.ui.screen.repo.contentScreen
+import ru.mks14.devlook.ui.screen.repo.displayName
 import ru.mks14.devlook.ui.screen.repo.repoScreen
 
 
@@ -49,9 +52,34 @@ fun DevlookNavDisplay(modifier: Modifier = Modifier) {
                     )
                 )
             }
-            repoScreen {
-                backStack.removeLastOrNull()
-            }
+            repoScreen(
+                onBack = { backStack.removeLastOrNull() },
+                onContent = { route, content ->
+                    backStack.add(
+                        ContentRoute(
+                            owner = route.owner,
+                            repoName = route.repoName,
+                            sha = content.sha,
+                            path = content.displayName(),
+                            isFile = content is Content.Blob
+                        )
+                    )
+                }
+            )
+            contentScreen(
+                onBack = { backStack.removeLastOrNull() },
+                onContent = { route, content ->
+                    backStack.add(
+                        ContentRoute(
+                            owner = route.owner,
+                            repoName = route.repoName,
+                            sha = content.sha,
+                            path = "${route.path}/${content.displayName()}",
+                            isFile = content is Content.Blob
+                        )
+                    )
+                }
+            )
         }
     )
 }

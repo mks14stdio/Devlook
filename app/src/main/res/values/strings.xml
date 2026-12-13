@@ -13,6 +13,7 @@
     <string name="clear">Очистить</string>
     <string name="bt_back">Назад</string>
     <string name="branch">Ветка</string>
+    <string name="content_not_viewable">Нельзя открыть контент</string>
     <plurals name="branches_count">
         <item quantity="one">%d ветка</item>
         <item quantity="few">%d ветки</item>

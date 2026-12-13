@@ -1,6 +1,5 @@
 package ru.mks14.devlook.ui.screen.repo
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,12 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.ForkRight
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Button
@@ -62,6 +57,7 @@ import ru.mks14.devlook.ui.theme.DevlookTheme
 
 fun EntryProviderScope<NavKey>.repoScreen(
     onBack: () -> Unit,
+    onContent: (RepoRoute, Content) -> Unit
 ) {
     entry<RepoRoute> { repoRoute ->
         val viewModel: RepoViewModel = koinViewModel {
@@ -72,7 +68,7 @@ fun EntryProviderScope<NavKey>.repoScreen(
             state = state,
             onBack = onBack,
             onBranchSelect = viewModel::selectBranch,
-            onContentClick = {},
+            onContentClick = { content -> onContent(repoRoute, content) },
             onRetry = viewModel::retry
         )
     }
@@ -297,63 +293,6 @@ private fun CommitHeader(
             )
         }
     }
-}
-
-@Composable
-private fun ContentList(
-    files: List<Content>,
-    onContentClick: (Content) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyColumn(modifier = modifier.fillMaxWidth()) {
-        items(
-            items = files,
-            key = { content -> "${content.sha}/${content.displayName()}" }
-        ) { content ->
-            ContentItem(
-                content = content,
-                onClick = { onContentClick(content) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ContentItem(
-    content: Content,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = when (content) {
-                is Content.Blob -> Icons.Default.Description
-                is Content.SubDir, is Content.Tree -> Icons.Default.Folder
-            },
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = content.displayName(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-private fun Content.displayName(): String = when (this) {
-    is Content.Blob -> name
-    is Content.SubDir -> name
-    is Content.Tree -> "/"
 }
 
 @Composable
