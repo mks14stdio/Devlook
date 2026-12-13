@@ -3,6 +3,7 @@ package ru.mks14.devlook.data.network
 import retrofit2.http.GET
 import retrofit2.http.Query
 import ru.mks14.devlook.data.network.dto.RepoDto
+import ru.mks14.devlook.data.network.dto.UserDto
 
 interface GithubApi {
     @GET("user/repos")
