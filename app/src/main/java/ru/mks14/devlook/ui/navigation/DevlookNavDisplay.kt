@@ -3,6 +3,7 @@ package ru.mks14.devlook.ui.navigation
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -10,12 +11,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import ru.mks14.devlook.ui.screen.auth.authScreen
 
 
 @Composable
 fun DevlookNavDisplay(modifier: Modifier = Modifier) {
-    val backStack = rememberNavBackStack(AuthRoute)
+    val backStack = rememberNavBackStack(HomeRoute)
 
     NavDisplay(
         backStack = backStack,
@@ -40,7 +40,9 @@ fun DevlookNavDisplay(modifier: Modifier = Modifier) {
         modifier = modifier,
         onBack = { backStack.removeLastOrNull() },
         entryProvider = entryProvider {
-            authScreen()
+            entry<HomeRoute> {
+                Text("Hello World")
+            }
         }
     )
 }

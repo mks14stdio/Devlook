@@ -8,4 +8,4 @@ import kotlinx.serialization.Serializable
 sealed interface AppRoute : NavKey
 
 @Serializable
-data object AuthRoute : AppRoute
+data object HomeRoute : AppRoute

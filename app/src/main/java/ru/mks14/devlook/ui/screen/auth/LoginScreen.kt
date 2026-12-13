@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -23,28 +25,35 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.EntryProviderScope
-import androidx.navigation3.runtime.NavKey
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.androidx.compose.koinViewModel
 import ru.mks14.devlook.R
-import ru.mks14.devlook.ui.navigation.AuthRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
 
 
-
-
-fun EntryProviderScope<NavKey>.authScreen() {
-    entry<AuthRoute> {
-    }
+@Composable
+fun LoginScreen(modifier: Modifier = Modifier) {
+    val viewModel: LoginViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LoginScreenContent(
+        state = state,
+        textFieldState = viewModel.textFieldState,
+        onTokenInputChange = viewModel::fieldChange,
+        onClear = viewModel::clear,
+        onLogin = viewModel::login
+    )
 }
 
 @Composable
-private fun AuthScreen(
+private fun LoginScreenContent(
     state: UIState,
     textFieldState: TextFieldState,
     modifier: Modifier = Modifier,
@@ -52,12 +61,16 @@ private fun AuthScreen(
     onClear: () -> Unit = {},
     onLogin: () -> Unit = {}
 ) {
+    val density = LocalDensity.current
+    val keyboardHeightDp = with(density) {
+        WindowInsets.ime.getBottom(density).toDp()
+    }
 
     Scaffold(modifier = modifier) { innerPadding ->
         Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding).padding(bottom = keyboardHeightDp)
         ) {
             Column(
                 modifier = Modifier
@@ -135,11 +148,11 @@ private fun AuthScreen(
 
 
 
-@Preview(showBackground = true)
+@PreviewLightDark
 @Composable
 private fun HomeScreenPreview() {
     DevlookTheme {
-        AuthScreen(
+        LoginScreenContent(
             state = UIState.Idle,
             textFieldState = rememberTextFieldState()
         )

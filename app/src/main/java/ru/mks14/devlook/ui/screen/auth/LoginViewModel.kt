@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ru.mks14.devlook.domain.repository.SessionRepository
 import kotlin.time.Duration.Companion.seconds
 
 sealed interface UIState {
@@ -16,7 +17,9 @@ sealed interface UIState {
     object Loading : UIState
 }
 
-class AuthViewModel : ViewModel() {
+class LoginViewModel(
+    private val sessionRepository: SessionRepository
+) : ViewModel() {
     private val _state = MutableStateFlow<UIState>(UIState.Idle)
     val state = _state.asStateFlow()
     val textFieldState = TextFieldState()
@@ -32,7 +35,7 @@ class AuthViewModel : ViewModel() {
     fun login() {
         viewModelScope.launch {
             _state.value = UIState.Loading
-            delay(2.seconds)
+            sessionRepository.login(textFieldState.text.toString())
             _state.value = UIState.Idle
         }
     }
