@@ -11,4 +11,12 @@
     <string name="error_load">Не удалось загрузить</string>
     <string name="bt_retry">Повторить</string>
     <string name="clear">Очистить</string>
+    <string name="bt_back">Назад</string>
+    <string name="branch">Ветка</string>
+    <plurals name="branches_count">
+        <item quantity="one">%d ветка</item>
+        <item quantity="few">%d ветки</item>
+        <item quantity="many">%d веток</item>
+        <item quantity="other">%d веток</item>
+    </plurals>
 </resources>
