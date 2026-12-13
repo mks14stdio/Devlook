@@ -7,5 +7,8 @@
     <string name="tf_token_placeholder">Твой токен</string>
     <string name="icon_search_repository">Поиск по репозиториям</string>
     <string name="repository">Репозитории</string>
+    <string name="repos_empty">Пока нет репозиториев</string>
+    <string name="error_load">Не удалось загрузить</string>
+    <string name="bt_retry">Повторить</string>
     <string name="clear">Очистить</string>
 </resources>
