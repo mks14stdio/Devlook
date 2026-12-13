@@ -9,3 +9,5 @@ sealed interface AppRoute : NavKey
 
 @Serializable
 data object HomeRoute : AppRoute
+
+data class RepoRoute(val owner: String, val repoName: String) : AppRoute
