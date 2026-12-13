@@ -2,6 +2,12 @@ package ru.mks14.devlook.data.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import ru.mks14.devlook.domain.model.Repo
+
+@Serializable
+data class Owner(
+    val id: Long
+)
 
 @Serializable
 data class RepoDto(
@@ -14,8 +20,22 @@ data class RepoDto(
     val isPrivate: Boolean,
     @SerialName("stargazers_count")
     val stargazersCount: Long,
+    val owner: Owner,
     @SerialName("forks_count")
     val forksCount: Long,
     @SerialName("default_branch")
     val defaultBranch: String
+)
+
+fun RepoDto.toDomain(): Repo = Repo(
+    id = id,
+    name = name,
+    description = description,
+    isFork = fork,
+    isPrivate = isPrivate,
+    ownerId = owner.id,
+    defaultBranch = defaultBranch,
+    starsCount = stargazersCount,
+    language = language,
+    forksCount = forksCount
 )
