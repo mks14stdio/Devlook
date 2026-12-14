@@ -6,6 +6,8 @@ import retrofit2.http.Query
 import ru.mks14.devlook.data.network.dto.BlobDto
 import ru.mks14.devlook.data.network.dto.BranchDto
 import ru.mks14.devlook.data.network.dto.CommitDto
+import ru.mks14.devlook.data.network.dto.IssueCommentDto
+import ru.mks14.devlook.data.network.dto.IssueDto
 import ru.mks14.devlook.data.network.dto.RepoDto
 import ru.mks14.devlook.data.network.dto.TreeDto
 import ru.mks14.devlook.data.network.dto.UserDto
@@ -57,6 +59,31 @@ interface GithubApi {
         @Path("repo") repo: String,
         @Path("sha") sha: String,
     ): CommitDto
+
+    @GET("repos/{owner}/{repo}/issues")
+    suspend fun getRepoIssues(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Query("state") state: String = "all",
+        @Query("per_page") perPage: Int = PER_PAGE,
+        @Query("page") page: Int = 1,
+    ): List<IssueDto>
+
+    @GET("repos/{owner}/{repo}/issues/{issue_number}/comments")
+    suspend fun getIssueComments(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("issue_number") issueNumber: Int,
+        @Query("per_page") perPage: Int = PER_PAGE,
+        @Query("page") page: Int = 1,
+    ): List<IssueCommentDto>
+
+    @GET("repos/{owner}/{repo}/issues/comments/{comment_id}")
+    suspend fun getIssueComment(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("comment_id") commentId: Long,
+    ): IssueCommentDto
 
     @GET("user")
     suspend fun getUser(): UserDto
