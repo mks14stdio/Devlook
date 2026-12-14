@@ -86,7 +86,8 @@ import kotlin.time.Instant
 
 fun EntryProviderScope<NavKey>.repoScreen(
     onBack: () -> Unit,
-    onContent: (RepoRoute, Content) -> Unit
+    onContent: (RepoRoute, Content) -> Unit,
+    onIssue: (RepoRoute, Issue) -> Unit
 ) {
     entry<RepoRoute> { repoRoute ->
         val viewModel: RepoViewModel = koinViewModel {
@@ -101,6 +102,7 @@ fun EntryProviderScope<NavKey>.repoScreen(
             onBack = onBack,
             onBranchSelect = viewModel::selectBranch,
             onContentClick = { content -> onContent(repoRoute, content) },
+            onIssueClick = { issue -> onIssue(repoRoute, issue) },
             onRetry = viewModel::retry,
             onLoadIssueCounts = viewModel::loadIssueCounts
         )
@@ -117,6 +119,7 @@ private fun RepoScreen(
     onBack: () -> Unit = {},
     onBranchSelect: (Branch) -> Unit = {},
     onContentClick: (Content) -> Unit = {},
+    onIssueClick: (Issue) -> Unit = {},
     onRetry: () -> Unit = {},
     onLoadIssueCounts: () -> Unit = {}
 ) {
@@ -164,6 +167,7 @@ private fun RepoScreen(
                         issueCounts = issueCounts,
                         onBranchSelect = onBranchSelect,
                         onContentClick = onContentClick,
+                        onIssueClick = onIssueClick,
                         onLoadIssueCounts = onLoadIssueCounts
                     )
                 }
@@ -184,6 +188,7 @@ private fun RepoContent(
     issueCounts: IssueCounts?,
     onBranchSelect: (Branch) -> Unit,
     onContentClick: (Content) -> Unit,
+    onIssueClick: (Issue) -> Unit,
     onLoadIssueCounts: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -225,6 +230,7 @@ private fun RepoContent(
             RepoTab.Issues -> IssuesTab(
                 issues = issues,
                 issueCounts = issueCounts,
+                onIssueClick = onIssueClick,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -260,6 +266,7 @@ private fun CodeTab(
 private fun IssuesTab(
     issues: LazyPagingItems<Issue>,
     issueCounts: IssueCounts?,
+    onIssueClick: (Issue) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val refresh = issues.loadState.refresh
@@ -355,7 +362,7 @@ private fun IssuesTab(
                     key = { index -> issues.peek(index)?.id ?: index }
                 ) { index ->
                     issues[index]?.let { issue ->
-                        IssueItem(issue = issue)
+                        IssueItem(issue = issue, onClick = onIssueClick)
                     }
                 }
 

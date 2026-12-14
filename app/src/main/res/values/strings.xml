@@ -19,6 +19,16 @@
     <string name="issue_open">открыт</string>
     <string name="issue_closed">закрыт</string>
     <string name="issue_unknown">неизвестно</string>
+    <string name="issue_number">#%d</string>
+    <string name="issue_no_body">Нет описания</string>
+    <string name="issue_author_unknown">неизвестный автор</string>
+    <string name="comments_empty">Комментариев пока нет</string>
+    <plurals name="comments_count">
+        <item quantity="one">%d комментарий</item>
+        <item quantity="few">%d комментария</item>
+        <item quantity="many">%d комментариев</item>
+        <item quantity="other">%d комментариев</item>
+    </plurals>
     <plurals name="issues_open_count">
         <item quantity="one">%d открыт</item>
         <item quantity="few">%d открыто</item>

@@ -21,3 +21,10 @@ data class ContentRoute(
     val path: String,
     val isFile: Boolean
 ) : AppRoute
+
+@Serializable
+data class IssueRoute(
+    val owner: String,
+    val repoName: String,
+    val issueNumber: Int
+) : AppRoute
