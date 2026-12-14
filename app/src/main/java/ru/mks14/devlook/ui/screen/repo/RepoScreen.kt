@@ -1,5 +1,6 @@
 package ru.mks14.devlook.ui.screen.repo
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,19 +25,23 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -113,30 +118,97 @@ private fun RepoScreen(
                     }
                 }
                 is UIState.Success -> {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        RepoInfo(
-                            repo = state.repo,
-                            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
-                        )
-
-                        BranchBar(
-                            branches = state.reposBranches,
-                            selectedBranch = state.branch,
-                            onBranchSelect = onBranchSelect,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        )
-
-                        CommitHeader(commit = state.commit)
-
-                        ContentList(
-                            files = state.tree.files,
-                            onContentClick = onContentClick,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    RepoContent(
+                        state = state,
+                        onBranchSelect = onBranchSelect,
+                        onContentClick = onContentClick
+                    )
                 }
             }
         }
+    }
+}
+
+enum class RepoTab(@StringRes val titleRes: Int) {
+    Code(R.string.tab_code),
+    Issues(R.string.tab_issues)
+}
+
+@Composable
+private fun RepoContent(
+    state: UIState.Success,
+    onBranchSelect: (Branch) -> Unit,
+    onContentClick: (Content) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedTab by rememberSaveable { mutableStateOf(RepoTab.Code) }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        RepoInfo(
+            repo = state.repo,
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
+        )
+
+        PrimaryTabRow(
+            selectedTabIndex = selectedTab.ordinal,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            RepoTab.entries.forEach { tab ->
+                Tab(
+                    selected = tab == selectedTab,
+                    onClick = { selectedTab = tab },
+                    text = { Text(stringResource(tab.titleRes)) }
+                )
+            }
+        }
+
+        when (selectedTab) {
+            RepoTab.Code -> CodeTab(
+                state = state,
+                onBranchSelect = onBranchSelect,
+                onContentClick = onContentClick,
+                modifier = Modifier.weight(1f)
+            )
+            RepoTab.Issues -> IssuesPlaceholder(modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun CodeTab(
+    state: UIState.Success,
+    onBranchSelect: (Branch) -> Unit,
+    onContentClick: (Content) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxSize()) {
+        BranchBar(
+            branches = state.reposBranches,
+            selectedBranch = state.branch,
+            onBranchSelect = onBranchSelect,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+
+        CommitHeader(commit = state.commit)
+
+        ContentList(
+            files = state.tree.files,
+            onContentClick = onContentClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun IssuesPlaceholder(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = stringResource(R.string.issues_placeholder),
+            modifier = Modifier.padding(24.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
