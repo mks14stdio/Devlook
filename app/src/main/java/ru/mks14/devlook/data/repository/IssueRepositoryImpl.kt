@@ -7,8 +7,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import ru.mks14.devlook.data.network.GithubApi
+import ru.mks14.devlook.data.network.IssueCommentsPagingSource
 import ru.mks14.devlook.data.network.IssuePagingSource
+import ru.mks14.devlook.data.network.dto.toDomain
 import ru.mks14.devlook.domain.model.Issue
+import ru.mks14.devlook.domain.model.IssueComment
 import ru.mks14.devlook.domain.model.IssueCounts
 import ru.mks14.devlook.domain.repository.IssueRepository
 
@@ -50,6 +53,40 @@ class IssueRepositoryImpl(
         }
     }
 
+    // repo:owner/name + is:issue — иначе поиск учитывает и pull request'ы
     private fun countsQuery(owner: String, repo: String, state: String): String =
         "repo:$owner/$repo is:issue state:$state"
+
+    override suspend fun getIssue(
+        owner: String,
+        repo: String,
+        issueNumber: Int,
+    ): Result<Issue> = runCatching {
+        githubApi.getIssue(
+            owner = owner,
+            repo = repo,
+            issueNumber = issueNumber
+        ).toDomain()
+    }
+
+    override fun observerIssueComments(
+        owner: String,
+        repo: String,
+        issueNumber: Int,
+    ): Flow<PagingData<IssueComment>> = Pager(
+        config = PagingConfig(
+            pageSize = GithubApi.PER_PAGE,
+            prefetchDistance = GithubApi.PER_PAGE,
+            enablePlaceholders = false,
+        ),
+        initialKey = 1,
+        pagingSourceFactory = {
+            IssueCommentsPagingSource(
+                githubApi = githubApi,
+                owner = owner,
+                repo = repo,
+                issueNumber = issueNumber
+            )
+        }
+    ).flow
 }
