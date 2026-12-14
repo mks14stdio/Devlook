@@ -63,10 +63,17 @@ fun EntryProviderScope<NavKey>.issueScreen(onBack: () -> Unit) {
             parametersOf(issueRoute.owner, issueRoute.repoName, issueRoute.issueNumber)
         }
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+        val comments = viewModel.comments.collectAsLazyPagingItems()
 
         IssueScreen(
             state = state,
-            comments = viewModel.comments.collectAsLazyPagingItems(),
+            comments = comments,
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                viewModel.refresh()
+                comments.refresh()
+            },
             onBack = onBack,
             onRetry = viewModel::retry
         )
@@ -78,6 +85,8 @@ private fun IssueScreen(
     state: UIState,
     comments: LazyPagingItems<IssueComment>,
     modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     onBack: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
@@ -104,7 +113,9 @@ private fun IssueScreen(
                     userLogin = state.ownerLogin,
                     repoName = state.repoName,
                     issue = state.issue,
-                    comments = comments
+                    comments = comments,
+                    isRefreshing = isRefreshing,
+                    onRefresh = onRefresh
                 )
             }
         }
@@ -117,11 +128,13 @@ private fun IssueContent(
     repoName: String,
     issue: Issue,
     comments: LazyPagingItems<IssueComment>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {}
 ) {
     PullToRefreshBox(
-        isRefreshing = comments.loadState.refresh is LoadState.Loading,
-        onRefresh = comments::refresh
+        isRefreshing = isRefreshing || comments.loadState.refresh is LoadState.Loading,
+        onRefresh = onRefresh
     ) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),

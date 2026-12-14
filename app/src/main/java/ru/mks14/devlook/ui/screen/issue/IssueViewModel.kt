@@ -29,6 +29,8 @@ class IssueViewModel(
     private val _state = MutableStateFlow<UIState>(UIState.Loading)
     val state: StateFlow<UIState> = _state.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     val comments = issueRepository
         .observerIssueComments(
@@ -41,24 +43,31 @@ class IssueViewModel(
     private var loadJob: Job? = null
 
     init {
-        load()
+        load(showLoading = true)
     }
 
     fun retry() {
-        load()
+        load(showLoading = true)
     }
 
-    private fun load() {
+    fun refresh() {
+        load(showLoading = false)
+    }
+
+    private fun load(showLoading: Boolean) {
+        if (!showLoading && loadJob?.isActive == true) return
+
         loadJob?.cancel()
 
         loadJob = viewModelScope.launch {
-            _state.value = UIState.Loading
+            if (showLoading) _state.value = UIState.Loading
+            _isRefreshing.value = !showLoading
 
-            _state.value = try {
-                UIState.Success(
+            try {
+                _state.value = UIState.Success(
                     ownerLogin = ownerLogin,
                     repoName = repoName,
-                    issueRepository.getIssue(
+                    issue = issueRepository.getIssue(
                         owner = ownerLogin,
                         repo = repoName,
                         issueNumber = issueNumber
@@ -67,7 +76,11 @@ class IssueViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                UIState.Error
+                if (showLoading || _state.value !is UIState.Success) {
+                    _state.value = UIState.Error
+                }
+            } finally {
+                _isRefreshing.value = false
             }
         }
     }
