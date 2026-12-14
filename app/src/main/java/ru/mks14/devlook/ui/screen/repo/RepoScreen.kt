@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ForkRight
 import androidx.compose.material.icons.filled.QuestionMark
@@ -62,7 +61,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -114,8 +112,8 @@ fun EntryProviderScope<NavKey>.repoScreen(
 private fun RepoScreen(
     state: UIState,
     issues: LazyPagingItems<Issue>,
-    issueCounts: IssueCounts? = null,
     modifier: Modifier = Modifier,
+    issueCounts: IssueCounts? = null,
     onBack: () -> Unit = {},
     onBranchSelect: (Branch) -> Unit = {},
     onContentClick: (Content) -> Unit = {},
