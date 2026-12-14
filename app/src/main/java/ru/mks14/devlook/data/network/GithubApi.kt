@@ -70,6 +70,13 @@ interface GithubApi {
         @Query("page") page: Int = 1,
     ): List<IssueDto>
 
+    @GET("repos/{owner}/{repo}/issues/{issue_number}")
+    suspend fun getIssue(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("issue_number") issueNumber: Int,
+    ): IssueDto
+
     @GET("repos/{owner}/{repo}/issues/{issue_number}/comments")
     suspend fun getIssueComments(
         @Path("owner") owner: String,
@@ -78,13 +85,6 @@ interface GithubApi {
         @Query("per_page") perPage: Int = PER_PAGE,
         @Query("page") page: Int = 1,
     ): List<IssueCommentDto>
-
-    @GET("repos/{owner}/{repo}/issues/comments/{comment_id}")
-    suspend fun getIssueComment(
-        @Path("owner") owner: String,
-        @Path("repo") repo: String,
-        @Path("comment_id") commentId: Long,
-    ): IssueCommentDto
 
     @GET("search/issues")
     suspend fun searchIssues(
