@@ -22,7 +22,7 @@ class IssuePagingSource(
                 page = nextPageNumber
             )
             return LoadResult.Page(
-                data = response.map { it.toDomain() },
+                data = response.filter { it.pullRequest == null }.map { it.toDomain() },
                 prevKey = null,
                 nextKey = if (response.isEmpty()) null else nextPageNumber + 1
             )

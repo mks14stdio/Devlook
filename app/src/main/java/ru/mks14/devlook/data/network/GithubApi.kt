@@ -9,6 +9,7 @@ import ru.mks14.devlook.data.network.dto.CommitDto
 import ru.mks14.devlook.data.network.dto.IssueCommentDto
 import ru.mks14.devlook.data.network.dto.IssueDto
 import ru.mks14.devlook.data.network.dto.RepoDto
+import ru.mks14.devlook.data.network.dto.SearchIssuesDto
 import ru.mks14.devlook.data.network.dto.TreeDto
 import ru.mks14.devlook.data.network.dto.UserDto
 
@@ -84,6 +85,12 @@ interface GithubApi {
         @Path("repo") repo: String,
         @Path("comment_id") commentId: Long,
     ): IssueCommentDto
+
+    @GET("search/issues")
+    suspend fun searchIssues(
+        @Query("q") query: String,
+        @Query("per_page") perPage: Int = 1,
+    ): SearchIssuesDto
 
     @GET("user")
     suspend fun getUser(): UserDto

@@ -2,6 +2,7 @@ package ru.mks14.devlook.data.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+ import kotlinx.serialization.json.JsonElement
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.Label
 import kotlin.time.ExperimentalTime
@@ -33,6 +34,8 @@ data class IssueDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("closed_at") val closedAt: String? = null,
+    @SerialName("pull_request")
+    val pullRequest: JsonElement? = null // Pull request — это тоже issue, но содержит этот ключ
 )
 
 @OptIn(ExperimentalTime::class)
