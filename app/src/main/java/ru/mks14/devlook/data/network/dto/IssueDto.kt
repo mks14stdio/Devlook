@@ -19,6 +19,8 @@ data class IssueUser(
 data class IssueLabelDto(
     val id: Long,
     val name: String,
+    val color: String,
+    val description: String?
 )
 
 @Serializable
@@ -58,6 +60,8 @@ fun IssueDto.toDomain(): Issue = Issue(
 fun IssueLabelDto.toDomain(): Label = Label(
     id = id,
     name = name,
+    description = description,
+    color = 0xFF000000 or color.toLong(16)
 )
 
 private fun String.toIssueState(): Issue.State = when (this) {

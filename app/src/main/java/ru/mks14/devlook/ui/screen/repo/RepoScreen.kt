@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +78,9 @@ import ru.mks14.devlook.domain.model.Commit
 import ru.mks14.devlook.domain.model.Content
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueCounts
+import ru.mks14.devlook.domain.model.Label
 import ru.mks14.devlook.domain.model.Repo
+import ru.mks14.devlook.ui.component.LabelChip
 import ru.mks14.devlook.ui.navigation.RepoRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
 import kotlin.time.ExperimentalTime
@@ -266,8 +269,8 @@ private fun CodeTab(
 private fun IssuesTab(
     issues: LazyPagingItems<Issue>,
     issueCounts: IssueCounts?,
-    onIssueClick: (Issue) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onIssueClick: (Issue) -> Unit = {}
 ) {
     val refresh = issues.loadState.refresh
 
@@ -494,7 +497,17 @@ private fun IssueItem(
                 }
             }
 
-
+            if (issue.labels.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    issue.labels.forEach { label ->
+                        LabelChip(label = label)
+                    }
+                }
+            }
         }
     }
 }
@@ -822,7 +835,11 @@ private val previewIssuesList = listOf(
         userAvatar = null,
         userId = 14L,
         body = null,
-        labels = emptyList(),
+        labels = listOf(
+            Label(id = 1L, name = "ui", color = 0xFF1D76DB, description = null),
+            Label(id = 2L, name = "issues", color = 0xFF0E8A16, description = null),
+            Label(id = 3L, name = "enhancement", color = 0xFFFBCA04, description = null)
+        ),
         createdAt = Instant.fromEpochMilliseconds(0),
         updatedAt = Instant.fromEpochMilliseconds(0),
         closedAt = null,
@@ -837,7 +854,9 @@ private val previewIssuesList = listOf(
         userAvatar = null,
         userId = 583231L,
         body = null,
-        labels = emptyList(),
+        labels = listOf(
+            Label(id = 4L, name = "bug", color = 0xFFD73A4A, description = null)
+        ),
         createdAt = Instant.fromEpochMilliseconds(0),
         updatedAt = Instant.fromEpochMilliseconds(0),
         closedAt = null,

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,8 @@ import org.koin.core.parameter.parametersOf
 import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueComment
+import ru.mks14.devlook.domain.model.Label
+import ru.mks14.devlook.ui.component.LabelChip
 import ru.mks14.devlook.ui.navigation.IssueRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
 import kotlin.time.ExperimentalTime
@@ -260,6 +263,18 @@ private fun IssueHeader(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
+
+        if (issue.labels.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                issue.labels.forEach { label ->
+                    LabelChip(label = label)
+                }
+            }
+        }
     }
 }
 
@@ -420,7 +435,10 @@ private val previewIssue = Issue(
     userId = 14L,
     body = "Нужно вынести список issues на отдельный таб и показывать счётчики " +
             "открытых и закрытых issue в заголовке.",
-    labels = emptyList(),
+    labels = listOf(
+        Label(id = 1L, name = "ui", color = 0xFF1D76DB, description = null),
+        Label(id = 2L, name = "issues", color = 0xFF0E8A16, description = null)
+    ),
     createdAt = Instant.fromEpochMilliseconds(0),
     updatedAt = Instant.fromEpochMilliseconds(0),
     closedAt = null,
