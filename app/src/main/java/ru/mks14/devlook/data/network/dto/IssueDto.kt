@@ -36,6 +36,7 @@ data class IssueDto(
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("closed_at") val closedAt: String? = null,
+    @SerialName("state_reason") val stateReason: String? = null,
     @SerialName("pull_request")
     val pullRequest: JsonElement? = null // Pull request — это тоже issue, но содержит этот ключ
 )
@@ -44,6 +45,7 @@ data class IssueDto(
 fun IssueDto.toDomain(): Issue = Issue(
     id = id,
     state = state.toIssueState(),
+    stateReason = stateReason.toStateReason(),
     number = number,
     title = title,
     userLogin = user?.login,
@@ -68,4 +70,10 @@ private fun String.toIssueState(): Issue.State = when (this) {
     "open" -> Issue.State.Open
     "closed" -> Issue.State.Closed
     else -> Issue.State.Unknown
+}
+
+private fun String?.toStateReason(): Issue.StateReason = when (this) {
+    "completed" -> Issue.StateReason.Completed
+    "not_planned" -> Issue.StateReason.NotPlanned
+    else -> Issue.StateReason.Unknown
 }

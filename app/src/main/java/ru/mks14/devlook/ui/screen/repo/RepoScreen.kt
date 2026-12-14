@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,7 +53,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +78,8 @@ import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueCounts
 import ru.mks14.devlook.domain.model.Label
 import ru.mks14.devlook.domain.model.Repo
+import ru.mks14.devlook.ui.component.ErrorState
+import ru.mks14.devlook.ui.component.IssueStateChip
 import ru.mks14.devlook.ui.component.LabelChip
 import ru.mks14.devlook.ui.navigation.RepoRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
@@ -146,22 +146,7 @@ private fun RepoScreen(
                     CircularProgressIndicator()
                 }
 
-                UIState.Error -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.error_load),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Button(onClick = onRetry) {
-                        Text(stringResource(R.string.bt_retry))
-                    }
-                }
+                UIState.Error -> ErrorState(onRetry = onRetry)
 
                 is UIState.Success -> {
                     RepoContent(
@@ -296,22 +281,10 @@ private fun IssuesTab(
         }
 
         refresh is LoadState.Error && issues.itemCount == 0 -> {
-            Column(
+            ErrorState(
+                onRetry = issues::retry,
                 modifier = modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.error_load),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-                Button(onClick = issues::retry) {
-                    Text(stringResource(R.string.bt_retry))
-                }
-            }
+            )
         }
 
         issues.itemCount == 0 -> {
@@ -465,17 +438,7 @@ private fun IssueItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                    contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(issue.state.titleRes()),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
+                IssueStateChip(state = issue.state)
 
                 Row(
                     modifier = Modifier.weight(1.0f),
@@ -516,13 +479,6 @@ private fun Issue.State.image() = when (this) {
     Issue.State.Unknown -> Icons.Default.QuestionMark
     Issue.State.Open -> Icons.Outlined.Circle
     Issue.State.Closed -> Icons.Default.RemoveCircleOutline
-}
-
-@StringRes
-private fun Issue.State.titleRes(): Int = when (this) {
-    Issue.State.Open -> R.string.issue_open
-    Issue.State.Closed -> R.string.issue_closed
-    Issue.State.Unknown -> R.string.issue_unknown
 }
 
 @Composable

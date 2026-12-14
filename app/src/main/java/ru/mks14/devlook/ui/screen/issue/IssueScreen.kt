@@ -1,6 +1,5 @@
 package ru.mks14.devlook.ui.screen.issue
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,9 +52,12 @@ import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueComment
 import ru.mks14.devlook.domain.model.Label
+import ru.mks14.devlook.ui.component.ErrorState
+import ru.mks14.devlook.ui.component.IssueStateChip
 import ru.mks14.devlook.ui.component.LabelChip
 import ru.mks14.devlook.ui.navigation.IssueRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -257,6 +259,8 @@ private fun IssueHeader(
             )
         }
 
+        IssueDates(issue = issue)
+
         Text(
             text = issue.body?.takeIf { it.isNotBlank() }
                 ?: stringResource(R.string.issue_no_body),
@@ -274,6 +278,87 @@ private fun IssueHeader(
                     LabelChip(label = label)
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun IssueDates(
+    issue: Issue,
+    modifier: Modifier = Modifier
+) {
+    val created = stringResource(
+        R.string.issue_created_ago,
+        relativeTime(issue.createdAt)
+    )
+    val updated = if (issue.updatedAt > issue.createdAt) {
+        stringResource(R.string.issue_updated_ago, relativeTime(issue.updatedAt))
+    } else {
+        null
+    }
+    val closed = issue.closedAt?.let { closedAt ->
+        val time = relativeTime(closedAt)
+        when (issue.stateReason) {
+            Issue.StateReason.Completed -> stringResource(
+                R.string.issue_closed_ago_reason,
+                time,
+                stringResource(R.string.issue_closed_completed)
+            )
+
+            Issue.StateReason.NotPlanned -> stringResource(
+                R.string.issue_closed_ago_reason,
+                time,
+                stringResource(R.string.issue_closed_not_planned)
+            )
+
+            Issue.StateReason.Unknown -> stringResource(R.string.issue_closed_ago, time)
+        }
+    }
+
+    Text(
+        text = listOfNotNull(created, updated, closed).joinToString(" · "),
+        modifier = modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+private const val MINUTES_IN_DAY = 60L * 24
+
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun relativeTime(
+    instant: Instant,
+    now: Instant = Clock.System.now()
+): String {
+    val minutes = (now - instant).inWholeMinutes
+    return when {
+        minutes < 1L -> stringResource(R.string.relative_just_now)
+        minutes < 60L -> pluralStringResource(
+            R.plurals.relative_minutes,
+            minutes.toInt(),
+            minutes
+        )
+
+        minutes < MINUTES_IN_DAY -> {
+            val hours = minutes / 60
+            pluralStringResource(R.plurals.relative_hours, hours.toInt(), hours)
+        }
+
+        minutes < MINUTES_IN_DAY * 30 -> {
+            val days = minutes / MINUTES_IN_DAY
+            pluralStringResource(R.plurals.relative_days, days.toInt(), days)
+        }
+
+        minutes < MINUTES_IN_DAY * 365 -> {
+            val months = minutes / (MINUTES_IN_DAY * 30)
+            pluralStringResource(R.plurals.relative_months, months.toInt(), months)
+        }
+
+        else -> {
+            val years = minutes / (MINUTES_IN_DAY * 365)
+            pluralStringResource(R.plurals.relative_years, years.toInt(), years)
         }
     }
 }
@@ -342,55 +427,6 @@ private fun CommentItem(
     }
 }
 
-@Composable
-private fun IssueStateChip(
-    state: Issue.State,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = stringResource(state.titleRes()),
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            style = MaterialTheme.typography.labelMedium
-        )
-    }
-}
-
-@StringRes
-private fun Issue.State.titleRes(): Int = when (this) {
-    Issue.State.Open -> R.string.issue_open
-    Issue.State.Closed -> R.string.issue_closed
-    Issue.State.Unknown -> R.string.issue_unknown
-}
-
-@Composable
-private fun ErrorState(
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.error_load),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error
-        )
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.bt_retry))
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IssueTopBar(
@@ -439,10 +475,23 @@ private val previewIssue = Issue(
         Label(id = 1L, name = "ui", color = 0xFF1D76DB, description = null),
         Label(id = 2L, name = "issues", color = 0xFF0E8A16, description = null)
     ),
-    createdAt = Instant.fromEpochMilliseconds(0),
-    updatedAt = Instant.fromEpochMilliseconds(0),
+    createdAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000),
+    updatedAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 2L * 60 * 60 * 1000),
     closedAt = null,
     commentsCount = 2
+)
+
+@OptIn(ExperimentalTime::class)
+private val previewClosedIssue = previewIssue.copy(
+    id = 102L,
+    state = Issue.State.Closed,
+    stateReason = Issue.StateReason.NotPlanned,
+    number = 18,
+    title = "Добавить фильтр по меткам в списке issues",
+    createdAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 40L * 24 * 60 * 60 * 1000),
+    updatedAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 35L * 24 * 60 * 60 * 1000),
+    closedAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000),
+    commentsCount = 0
 )
 
 private val previewComments = listOf(
@@ -483,6 +532,17 @@ private fun IssueScreenEmptyCommentsPreview() {
     DevlookTheme {
         IssueScreen(
             state = UIState.Success("mks14", "Devlook", previewIssue),
+            comments = previewComments(emptyList())
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun IssueScreenClosedPreview() {
+    DevlookTheme {
+        IssueScreen(
+            state = UIState.Success("mks14", "Devlook", previewClosedIssue),
             comments = previewComments(emptyList())
         )
     }

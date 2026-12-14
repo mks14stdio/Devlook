@@ -22,6 +22,43 @@
     <string name="issue_number">#%d</string>
     <string name="issue_no_body">Нет описания</string>
     <string name="issue_author_unknown">неизвестный автор</string>
+    <string name="issue_created_ago">создано %s</string>
+    <string name="issue_updated_ago">обновлено %s</string>
+    <string name="issue_closed_ago">закрыто %s</string>
+    <string name="issue_closed_ago_reason">закрыто %s (%s)</string>
+    <string name="issue_closed_completed">завершено</string>
+    <string name="issue_closed_not_planned">не планируется</string>
+    <string name="relative_just_now">только что</string>
+    <plurals name="relative_minutes">
+        <item quantity="one">%d минуту назад</item>
+        <item quantity="few">%d минуты назад</item>
+        <item quantity="many">%d минут назад</item>
+        <item quantity="other">%d минут назад</item>
+    </plurals>
+    <plurals name="relative_hours">
+        <item quantity="one">%d час назад</item>
+        <item quantity="few">%d часа назад</item>
+        <item quantity="many">%d часов назад</item>
+        <item quantity="other">%d часов назад</item>
+    </plurals>
+    <plurals name="relative_days">
+        <item quantity="one">%d день назад</item>
+        <item quantity="few">%d дня назад</item>
+        <item quantity="many">%d дней назад</item>
+        <item quantity="other">%d дней назад</item>
+    </plurals>
+    <plurals name="relative_months">
+        <item quantity="one">%d месяц назад</item>
+        <item quantity="few">%d месяца назад</item>
+        <item quantity="many">%d месяцев назад</item>
+        <item quantity="other">%d месяцев назад</item>
+    </plurals>
+    <plurals name="relative_years">
+        <item quantity="one">%d год назад</item>
+        <item quantity="few">%d года назад</item>
+        <item quantity="many">%d лет назад</item>
+        <item quantity="other">%d лет назад</item>
+    </plurals>
     <string name="comments_empty">Комментариев пока нет</string>
     <plurals name="comments_count">
         <item quantity="one">%d комментарий</item>

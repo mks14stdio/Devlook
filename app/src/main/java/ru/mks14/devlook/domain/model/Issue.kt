@@ -9,6 +9,7 @@ import kotlin.time.Instant
 data class Issue(
     val id: Long,
     val state: State,
+    val stateReason: StateReason = StateReason.Unknown,
     val number: Int,
     val title: String,
     val userLogin: String?,
@@ -25,5 +26,12 @@ data class Issue(
         Unknown,
         Open,
         Closed
+    }
+
+    // state_reason приходит только для закрытых issue
+    enum class StateReason {
+        Unknown,
+        Completed,
+        NotPlanned
     }
 }
