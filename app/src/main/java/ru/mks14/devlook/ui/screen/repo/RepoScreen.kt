@@ -1,18 +1,32 @@
 package ru.mks14.devlook.ui.screen.repo
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Comment
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ForkRight
+import androidx.compose.material.icons.filled.QuestionMark
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -30,7 +44,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -45,19 +62,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.flow.flowOf
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.Branch
 import ru.mks14.devlook.domain.model.Commit
 import ru.mks14.devlook.domain.model.Content
+import ru.mks14.devlook.domain.model.Issue
+import ru.mks14.devlook.domain.model.IssueCounts
 import ru.mks14.devlook.domain.model.Repo
 import ru.mks14.devlook.ui.navigation.RepoRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
-
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 
 fun EntryProviderScope<NavKey>.repoScreen(
@@ -69,12 +95,16 @@ fun EntryProviderScope<NavKey>.repoScreen(
             parametersOf(repoRoute.owner, repoRoute.repoName)
         }
         val state by viewModel.state.collectAsStateWithLifecycle()
+        val issueCounts by viewModel.issueCounts.collectAsStateWithLifecycle()
         RepoScreen(
             state = state,
+            issues = viewModel.issues.collectAsLazyPagingItems(),
+            issueCounts = issueCounts,
             onBack = onBack,
             onBranchSelect = viewModel::selectBranch,
             onContentClick = { content -> onContent(repoRoute, content) },
-            onRetry = viewModel::retry
+            onRetry = viewModel::retry,
+            onLoadIssueCounts = viewModel::loadIssueCounts
         )
     }
 
@@ -83,24 +113,35 @@ fun EntryProviderScope<NavKey>.repoScreen(
 @Composable
 private fun RepoScreen(
     state: UIState,
+    issues: LazyPagingItems<Issue>,
+    issueCounts: IssueCounts? = null,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onBranchSelect: (Branch) -> Unit = {},
     onContentClick: (Content) -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onLoadIssueCounts: () -> Unit = {}
 ) {
 
     Scaffold(
         topBar = {
             TopApp(repo = (state as? UIState.Success)?.repo, onBack = onBack)
         },
-        modifier = modifier) {
-        innerPadding ->
-        Surface(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+        modifier = modifier
+    ) { innerPadding ->
+        Surface(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
             when (state) {
-                UIState.Loading -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                UIState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator()
                 }
+
                 UIState.Error -> Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -117,11 +158,15 @@ private fun RepoScreen(
                         Text(stringResource(R.string.bt_retry))
                     }
                 }
+
                 is UIState.Success -> {
                     RepoContent(
                         state = state,
+                        issues = issues,
+                        issueCounts = issueCounts,
                         onBranchSelect = onBranchSelect,
-                        onContentClick = onContentClick
+                        onContentClick = onContentClick,
+                        onLoadIssueCounts = onLoadIssueCounts
                     )
                 }
             }
@@ -137,16 +182,25 @@ enum class RepoTab(@StringRes val titleRes: Int) {
 @Composable
 private fun RepoContent(
     state: UIState.Success,
+    issues: LazyPagingItems<Issue>,
+    issueCounts: IssueCounts?,
     onBranchSelect: (Branch) -> Unit,
     onContentClick: (Content) -> Unit,
+    onLoadIssueCounts: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(RepoTab.Code) }
 
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == RepoTab.Issues) onLoadIssueCounts()
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         RepoInfo(
             repo = state.repo,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 12.dp)
         )
 
         PrimaryTabRow(
@@ -169,7 +223,12 @@ private fun RepoContent(
                 onContentClick = onContentClick,
                 modifier = Modifier.weight(1f)
             )
-            RepoTab.Issues -> IssuesPlaceholder(modifier = Modifier.weight(1f))
+
+            RepoTab.Issues -> IssuesTab(
+                issues = issues,
+                issueCounts = issueCounts,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -200,16 +259,252 @@ private fun CodeTab(
 }
 
 @Composable
-private fun IssuesPlaceholder(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(R.string.issues_placeholder),
-            modifier = Modifier.padding(24.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+private fun IssuesTab(
+    issues: LazyPagingItems<Issue>,
+    issueCounts: IssueCounts?,
+    modifier: Modifier = Modifier
+) {
+    val refresh = issues.loadState.refresh
+
+    val countsText = issueCounts?.let { counts ->
+        val open = pluralStringResource(
+            R.plurals.issues_open_count,
+            counts.openCount,
+            counts.openCount
         )
+        val closed = pluralStringResource(
+            R.plurals.issues_closed_count,
+            counts.closedCount,
+            counts.closedCount
+        )
+        "$open · $closed"
     }
+
+    when {
+        refresh is LoadState.Loading && issues.itemCount == 0 -> {
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+
+        refresh is LoadState.Error && issues.itemCount == 0 -> {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = stringResource(R.string.error_load),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Button(onClick = issues::retry) {
+                    Text(stringResource(R.string.bt_retry))
+                }
+            }
+        }
+
+        issues.itemCount == 0 -> {
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    text = stringResource(R.string.issues_empty),
+                    modifier = Modifier.padding(24.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        else -> {
+            LazyColumn(
+                modifier = modifier
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(
+                    horizontal = 16.dp,
+                    vertical = 12.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                stickyHeader {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.tab_issues),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        countsText?.let { text ->
+                            Text(
+                                text = text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                items(
+                    count = issues.itemCount,
+                    key = { index -> issues.peek(index)?.id ?: index }
+                ) { index ->
+                    issues[index]?.let { issue ->
+                        IssueItem(issue = issue)
+                    }
+                }
+
+                when (issues.loadState.append) {
+                    is LoadState.Loading -> item(key = "append_loading") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                        }
+                    }
+
+                    is LoadState.Error -> item(key = "append_error") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.error_load),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            TextButton(onClick = issues::retry) {
+                                Text(stringResource(R.string.bt_retry))
+                            }
+                        }
+                    }
+
+                    is LoadState.NotLoading -> Unit
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IssueItem(
+    issue: Issue,
+    modifier: Modifier = Modifier,
+    onClick: (Issue) -> Unit = {}
+) {
+    Box(
+        modifier = modifier.border(
+            1.dp,
+            MaterialTheme.colorScheme.onSurface, RoundedCornerShape(12.dp)
+        ).clickable(onClick = { onClick(issue) })
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    modifier = Modifier.size(18.dp),
+                    imageVector = issue.state.image(),
+                    tint = MaterialTheme.colorScheme.primary,
+                    contentDescription = null
+                )
+                Text(
+                    text = issue.title,
+                    modifier = Modifier.weight(1.0f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = null
+                )
+            }
+
+            Text(
+                text = "#${issue.number} · ${issue.userLogin}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text(
+                        text = stringResource(issue.state.titleRes()),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.weight(1.0f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    Icon(
+                        modifier = Modifier.size(13.dp),
+                        imageVector = Icons.AutoMirrored.Filled.Comment,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = null
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "${issue.commentsCount}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+
+        }
+    }
+}
+
+private fun Issue.State.image() = when (this) {
+    Issue.State.Unknown -> Icons.Default.QuestionMark
+    Issue.State.Open -> Icons.Outlined.Circle
+    Issue.State.Closed -> Icons.Default.RemoveCircleOutline
+}
+
+@StringRes
+private fun Issue.State.titleRes(): Int = when (this) {
+    Issue.State.Open -> R.string.issue_open
+    Issue.State.Closed -> R.string.issue_closed
+    Issue.State.Unknown -> R.string.issue_unknown
 }
 
 @Composable
@@ -232,8 +527,10 @@ private fun RepoInfo(
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             repo.language?.let { language ->
                 Text(
                     text = language,
@@ -435,7 +732,6 @@ fun TopApp(
 }
 
 
-
 private const val PREVIEW_SHA = "8f3c2a1b9d4e5f6a7b8c9d0e1f2a3b4c5d6e7f80"
 
 private val previewRepo = Repo(
@@ -487,7 +783,8 @@ private fun RepoScreenPreview() {
                 branch = previewBranches.first(),
                 tree = previewTree,
                 commit = previewCommit
-            )
+            ),
+            issues = previewIssues()
         )
     }
 }
@@ -497,7 +794,105 @@ private fun RepoScreenPreview() {
 private fun RepoScreenFailPreview() {
     DevlookTheme {
         RepoScreen(
-            state = UIState.Error
+            state = UIState.Error,
+            issues = previewIssues()
         )
+    }
+}
+
+@Composable
+private fun previewIssues(issues: List<Issue> = emptyList()): LazyPagingItems<Issue> {
+    val flow = remember(issues) { flowOf(PagingData.from(issues)) }
+    return flow.collectAsLazyPagingItems()
+}
+
+@OptIn(ExperimentalTime::class)
+private val previewIssuesList = listOf(
+    Issue(
+        id = 101L,
+        state = Issue.State.Open,
+        number = 24,
+        title = "Показать issues в отдельной вкладке",
+        userLogin = "mks14",
+        userAvatar = null,
+        userId = 14L,
+        body = null,
+        labels = emptyList(),
+        createdAt = Instant.fromEpochMilliseconds(0),
+        updatedAt = Instant.fromEpochMilliseconds(0),
+        closedAt = null,
+        commentsCount = 3
+    ),
+    Issue(
+        id = 102L,
+        state = Issue.State.Open,
+        number = 25,
+        title = "Фильтровать pull request'ы из списка issues и не показывать их как обычные issue",
+        userLogin = "octocat",
+        userAvatar = null,
+        userId = 583231L,
+        body = null,
+        labels = emptyList(),
+        createdAt = Instant.fromEpochMilliseconds(0),
+        updatedAt = Instant.fromEpochMilliseconds(0),
+        closedAt = null,
+        commentsCount = 0
+    ),
+    Issue(
+        id = 103L,
+        state = Issue.State.Closed,
+        number = 18,
+        title = "Пагинация списка репозиториев",
+        userLogin = "mks14",
+        userAvatar = null,
+        userId = 14L,
+        body = null,
+        labels = emptyList(),
+        createdAt = Instant.fromEpochMilliseconds(0),
+        updatedAt = Instant.fromEpochMilliseconds(0),
+        closedAt = Instant.fromEpochMilliseconds(0),
+        commentsCount = 7
+    )
+)
+
+@PreviewLightDark
+@Composable
+private fun IssuesTabPreview() {
+    DevlookTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            IssuesTab(
+                issues = previewIssues(previewIssuesList),
+                issueCounts = IssueCounts(openCount = 2, closedCount = 1),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun IssuesTabEmptyPreview() {
+    DevlookTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            IssuesTab(
+                issues = previewIssues(),
+                issueCounts = IssueCounts(openCount = 0, closedCount = 0),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun IssueItemPreview() {
+    DevlookTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Column {
+                previewIssuesList.forEach { issue ->
+                    IssueItem(issue = issue)
+                }
+            }
+        }
     }
 }

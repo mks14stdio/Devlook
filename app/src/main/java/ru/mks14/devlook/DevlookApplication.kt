@@ -46,7 +46,8 @@ class DevlookApplication : Application() {
                         branchRepository = get(),
                         repoRepository = get(),
                         treeRepository = get(),
-                        commitRepository = get()
+                        commitRepository = get(),
+                        issueRepository = get()
                     )
                 }
                 viewModel { (ownerLogin: String, repositoryName: String, sha: String, isFile: Boolean) ->

@@ -15,7 +15,22 @@
     <string name="branch">Ветка</string>
     <string name="tab_code">Код</string>
     <string name="tab_issues">Issues</string>
-    <string name="issues_placeholder">Список issues появится здесь</string>
+    <string name="issues_empty">Пока нет issues</string>
+    <string name="issue_open">открыт</string>
+    <string name="issue_closed">закрыт</string>
+    <string name="issue_unknown">неизвестно</string>
+    <plurals name="issues_open_count">
+        <item quantity="one">%d открыт</item>
+        <item quantity="few">%d открыто</item>
+        <item quantity="many">%d открыто</item>
+        <item quantity="other">%d открыто</item>
+    </plurals>
+    <plurals name="issues_closed_count">
+        <item quantity="one">%d закрыт</item>
+        <item quantity="few">%d закрыто</item>
+        <item quantity="many">%d закрыто</item>
+        <item quantity="other">%d закрыто</item>
+    </plurals>
     <string name="content_not_viewable">Нельзя открыть контент</string>
     <plurals name="branches_count">
         <item quantity="one">%d ветка</item>

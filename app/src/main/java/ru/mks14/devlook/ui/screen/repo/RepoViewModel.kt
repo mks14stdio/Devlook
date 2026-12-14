@@ -2,6 +2,7 @@ package ru.mks14.devlook.ui.screen.repo
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.cachedIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,9 +12,11 @@ import kotlinx.coroutines.launch
 import ru.mks14.devlook.domain.model.Branch
 import ru.mks14.devlook.domain.model.Commit
 import ru.mks14.devlook.domain.model.Content
+import ru.mks14.devlook.domain.model.IssueCounts
 import ru.mks14.devlook.domain.model.Repo
 import ru.mks14.devlook.domain.repository.BranchRepository
 import ru.mks14.devlook.domain.repository.CommitRepository
+import ru.mks14.devlook.domain.repository.IssueRepository
 import ru.mks14.devlook.domain.repository.RepoRepository
 import ru.mks14.devlook.domain.repository.TreeRepository
 
@@ -30,17 +33,28 @@ sealed interface UIState {
     ) : UIState
 }
 
+
 class RepoViewModel(
     val ownerLogin: String,
     val repositoryName: String,
     private val branchRepository: BranchRepository,
     private val repoRepository: RepoRepository,
     private val treeRepository: TreeRepository,
-    private val commitRepository: CommitRepository
+    private val commitRepository: CommitRepository,
+    private val issueRepository: IssueRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<UIState>(UIState.Loading)
     val state: StateFlow<UIState> = _state.asStateFlow()
+
+    val issues = issueRepository
+        .observerRepoIssue(owner = ownerLogin, repo = repositoryName)
+        .cachedIn(viewModelScope)
+
+    private val _issueCounts = MutableStateFlow<IssueCounts?>(null)
+    val issueCounts: StateFlow<IssueCounts?> = _issueCounts.asStateFlow()
+
+    private var countsJob: Job? = null
 
     private var repo: Repo? = null
     private var branches: List<Branch> = emptyList()
@@ -49,6 +63,18 @@ class RepoViewModel(
 
     init {
         load()
+    }
+
+    fun loadIssueCounts() {
+        if (_issueCounts.value != null) return
+
+        countsJob?.cancel()
+        countsJob = viewModelScope.launch {
+            _issueCounts.value = issueRepository.getIssueCounts(
+                owner = ownerLogin,
+                repo = repositoryName
+            ).getOrNull()
+        }
     }
 
     fun selectBranch(branch: Branch) {
