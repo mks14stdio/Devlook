@@ -1,5 +1,7 @@
 package ru.mks14.devlook.ui.screen.issue
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,8 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,10 +34,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,8 +53,8 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.model.rememberMarkdownState
 import kotlinx.coroutines.flow.flowOf
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -97,8 +105,32 @@ private fun IssueScreen(
     onBack: () -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val issue = (state as? UIState.Success)?.issue
+    val shareTitle = issue?.let { "#${it.number} ${it.title}" }.orEmpty()
+    val url = issue?.htmlUrl.orEmpty()
+
     Scaffold(
-        topBar = { IssueTopBar(state = state, onBack = onBack) },
+        topBar = {
+            IssueTopBar(
+                state = state,
+                onBack = onBack,
+                onOpenInBrowser = {
+                    if (url.isNotBlank()) {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
+                },
+                onShare = {
+                    if (url.isNotBlank()) {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "$shareTitle\n$url".trim())
+                        }
+                        context.startActivity(Intent.createChooser(intent, shareTitle))
+                    }
+                }
+            )
+        },
         modifier = modifier
     ) { innerPadding ->
         Surface(
@@ -264,9 +296,12 @@ private fun IssueHeader(
         IssueDates(issue = issue)
 
         issue.body?.takeIf { it.isNotBlank() }?.let { body ->
-            val markdownState = rememberMarkdownState(body)
+            val issueBody = remember(issue.body) {
+                body.convertHtmlImagesToMarkdown()
+            }
             Markdown(
-                markdownState = markdownState,
+                content = issueBody,
+                imageTransformer = Coil3ImageTransformerImpl
             )
         }
 
@@ -408,6 +443,11 @@ private fun CommentItem(
     comment: IssueComment,
     modifier: Modifier = Modifier
 ) {
+    val preparedContent = remember(comment.body) {
+        comment.body.convertHtmlImagesToMarkdown()
+    }
+
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -422,8 +462,57 @@ private fun CommentItem(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Markdown(
-            content = comment.body,
+            content = preparedContent,
+            imageTransformer = Coil3ImageTransformerImpl
         )
+    }
+}
+
+@Composable
+private fun IssueDropdownMenu(
+    enabled: Boolean,
+    onOpenInBrowser: () -> Unit,
+    onShare: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = !expanded }, enabled = enabled) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.more_options)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.open_in_browser)) },
+                onClick = {
+                    expanded = false
+                    onOpenInBrowser()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share)) },
+                onClick = {
+                    expanded = false
+                    onShare()
+                }
+            )
+        }
+    }
+}
+
+private val imgTagRegex = Regex(
+    pattern = """<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*?/?>""",
+    options = setOf(RegexOption.IGNORE_CASE)
+)
+
+fun String.convertHtmlImagesToMarkdown(): String {
+    return imgTagRegex.replace(this) { matchResult ->
+        val imageUrl = matchResult.groupValues[1]
+        "\n\n![]($imageUrl)\n\n"
     }
 }
 
@@ -432,14 +521,16 @@ private fun CommentItem(
 private fun IssueTopBar(
     state: UIState,
     onBack: () -> Unit,
+    onOpenInBrowser: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val issueNumber = (state as? UIState.Success)?.issue?.number
+    val issue = (state as? UIState.Success)?.issue
 
     TopAppBar(
         title = {
             Text(
-                text = issueNumber?.let { stringResource(R.string.issue_number, it) }
+                text = issue?.number?.let { stringResource(R.string.issue_number, it) }
                     ?: stringResource(R.string.tab_issues),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -454,6 +545,13 @@ private fun IssueTopBar(
                     contentDescription = stringResource(R.string.bt_back)
                 )
             }
+        },
+        actions = {
+            IssueDropdownMenu(
+                enabled = !issue?.htmlUrl.isNullOrBlank(),
+                onOpenInBrowser = onOpenInBrowser,
+                onShare = onShare
+            )
         },
         modifier = modifier
     )
@@ -478,7 +576,8 @@ private val previewIssue = Issue(
     createdAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 3L * 24 * 60 * 60 * 1000),
     updatedAt = Instant.fromEpochMilliseconds(System.currentTimeMillis() - 2L * 60 * 60 * 1000),
     closedAt = null,
-    commentsCount = 2
+    commentsCount = 2,
+    htmlUrl = "https://github.com/mks14/Devlook/issues/24"
 )
 
 @OptIn(ExperimentalTime::class)

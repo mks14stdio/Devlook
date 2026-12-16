@@ -20,7 +20,8 @@ data class Issue(
     val createdAt: Instant,
     val updatedAt: Instant,
     val closedAt: Instant?,
-    val commentsCount: Int
+    val commentsCount: Int,
+    val htmlUrl: String
 ) {
     enum class State {
         Unknown,

@@ -1,5 +1,7 @@
 package ru.mks14.devlook.ui.screen.repo
 
+import android.content.Intent
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,13 +25,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ForkRight
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -54,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -126,10 +132,31 @@ private fun RepoScreen(
     onRetry: () -> Unit = {},
     onLoadIssueCounts: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val repo = (state as? UIState.Success)?.repo
+    val url = repo?.htmlUrl.orEmpty()
+    val shareTitle = repo?.name.orEmpty()
 
     Scaffold(
         topBar = {
-            TopApp(repo = (state as? UIState.Success)?.repo, onBack = onBack)
+            TopApp(
+                repo = repo,
+                onBack = onBack,
+                onOpenInBrowser = {
+                    if (url.isNotBlank()) {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    }
+                },
+                onShare = {
+                    if (url.isNotBlank()) {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "$shareTitle\n$url")
+                        }
+                        context.startActivity(Intent.createChooser(intent, shareTitle))
+                    }
+                }
+            )
         },
         modifier = modifier
     ) { innerPadding ->
@@ -663,12 +690,50 @@ private fun StatItem(
     }
 }
 
+@Composable
+private fun RepoDropdownMenu(
+    enabled: Boolean,
+    onOpenInBrowser: () -> Unit,
+    onShare: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = !expanded }, enabled = enabled) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.more_options)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.open_in_browser)) },
+                onClick = {
+                    expanded = false
+                    onOpenInBrowser()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share)) },
+                onClick = {
+                    expanded = false
+                    onShare()
+                }
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TopApp(
     modifier: Modifier = Modifier,
     repo: Repo? = null,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onOpenInBrowser: () -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
     MediumTopAppBar(
         title = {
@@ -701,6 +766,13 @@ fun TopApp(
                 )
             }
         },
+        actions = {
+            RepoDropdownMenu(
+                enabled = !repo?.htmlUrl.isNullOrBlank(),
+                onOpenInBrowser = onOpenInBrowser,
+                onShare = onShare
+            )
+        },
         modifier = modifier
     )
 }
@@ -719,7 +791,8 @@ private val previewRepo = Repo(
     defaultBranch = "main",
     starsCount = 128L,
     language = "Kotlin",
-    forksCount = 12L
+    forksCount = 12L,
+    htmlUrl = "https://github.com/mks14/Devlook"
 )
 
 private val previewBranches = listOf(
@@ -799,7 +872,8 @@ private val previewIssuesList = listOf(
         createdAt = Instant.fromEpochMilliseconds(0),
         updatedAt = Instant.fromEpochMilliseconds(0),
         closedAt = null,
-        commentsCount = 3
+        commentsCount = 3,
+        htmlUrl = "https://github.com/mks14/Devlook/issues/24"
     ),
     Issue(
         id = 102L,
@@ -816,7 +890,8 @@ private val previewIssuesList = listOf(
         createdAt = Instant.fromEpochMilliseconds(0),
         updatedAt = Instant.fromEpochMilliseconds(0),
         closedAt = null,
-        commentsCount = 0
+        commentsCount = 0,
+        htmlUrl = "https://github.com/mks14/Devlook/issues/25"
     ),
     Issue(
         id = 103L,
@@ -831,7 +906,8 @@ private val previewIssuesList = listOf(
         createdAt = Instant.fromEpochMilliseconds(0),
         updatedAt = Instant.fromEpochMilliseconds(0),
         closedAt = Instant.fromEpochMilliseconds(0),
-        commentsCount = 7
+        commentsCount = 7,
+        htmlUrl = "https://github.com/mks14/Devlook/issues/18"
     )
 )
 

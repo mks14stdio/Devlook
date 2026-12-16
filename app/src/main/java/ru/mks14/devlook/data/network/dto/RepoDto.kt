@@ -25,7 +25,9 @@ data class RepoDto(
     @SerialName("forks_count")
     val forksCount: Long,
     @SerialName("default_branch")
-    val defaultBranch: String
+    val defaultBranch: String,
+    @SerialName("html_url")
+    val htmlUrl: String = ""
 )
 
 fun RepoDto.toDomain(): Repo = Repo(
@@ -39,5 +41,6 @@ fun RepoDto.toDomain(): Repo = Repo(
     defaultBranch = defaultBranch,
     starsCount = stargazersCount,
     language = language,
-    forksCount = forksCount
+    forksCount = forksCount,
+    htmlUrl = htmlUrl
 )

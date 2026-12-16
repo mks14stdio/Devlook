@@ -37,6 +37,7 @@ data class IssueDto(
     @SerialName("updated_at") val updatedAt: String,
     @SerialName("closed_at") val closedAt: String? = null,
     @SerialName("state_reason") val stateReason: String? = null,
+    @SerialName("html_url") val htmlUrl: String = "",
     @SerialName("pull_request")
     val pullRequest: JsonElement? = null // Pull request — это тоже issue, но содержит этот ключ
 )
@@ -57,6 +58,7 @@ fun IssueDto.toDomain(): Issue = Issue(
     updatedAt = Instant.parse(updatedAt),
     closedAt = closedAt?.let(Instant::parse),
     commentsCount = commentsCount,
+    htmlUrl = htmlUrl,
 )
 
 fun IssueLabelDto.toDomain(): Label = Label(

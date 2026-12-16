@@ -12,4 +12,5 @@ data class Repo(
     val starsCount: Long,
     val language: String?,
     val forksCount: Long,
+    val htmlUrl: String,
 )

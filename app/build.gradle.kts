@@ -7,7 +7,9 @@ plugins {
 android {
     namespace = "ru.mks14.devlook"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -46,6 +48,11 @@ configurations.configureEach {
 }
 
 dependencies {
+    implementation(libs.androidx.material3)
+    implementation(libs.multiplatform.markdown.renderer.m3.coil)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+
     implementation(libs.multiplatform.markdown.renderer.m3)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
