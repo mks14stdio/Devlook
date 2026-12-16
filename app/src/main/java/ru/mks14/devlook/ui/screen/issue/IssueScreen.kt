@@ -421,10 +421,8 @@ private fun CommentItem(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(
-            text = comment.body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
+        Markdown(
+            content = comment.body,
         )
     }
 }
