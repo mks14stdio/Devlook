@@ -45,6 +45,8 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.model.rememberMarkdownState
 import kotlinx.coroutines.flow.flowOf
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -261,12 +263,12 @@ private fun IssueHeader(
 
         IssueDates(issue = issue)
 
-        Text(
-            text = issue.body?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.issue_no_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        issue.body?.takeIf { it.isNotBlank() }?.let { body ->
+            val markdownState = rememberMarkdownState(body)
+            Markdown(
+                markdownState = markdownState,
+            )
+        }
 
         if (issue.labels.isNotEmpty()) {
             FlowRow(
