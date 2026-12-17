@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+
     <application
         android:name=".DevlookApplication"
         android:allowBackup="true"
@@ -13,6 +14,8 @@
         android:roundIcon="@drawable/ic_launcher_foreground"
         android:supportsRtl="true"
         android:theme="@style/Theme.Devlook">
+
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
