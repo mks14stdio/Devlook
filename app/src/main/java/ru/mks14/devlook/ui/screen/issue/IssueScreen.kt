@@ -544,7 +544,6 @@ fun String.convertHtmlImagesToMarkdown(): String {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IssueTopBar(
     state: UIState,
