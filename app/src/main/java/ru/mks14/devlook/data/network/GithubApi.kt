@@ -34,7 +34,6 @@ interface GithubApi {
     suspend fun getRepoBranches(
         @Path("owner") owner: String,
         @Path("repo") repo: String,
-        @Query("protected") protected: Boolean = false,
         @Query("per_page") perPage: Int = 30,
         @Query("page") page: Int = 1
     ): List<BranchDto>
