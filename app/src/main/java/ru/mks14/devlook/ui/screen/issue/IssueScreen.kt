@@ -9,14 +9,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DisabledByDefault
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +57,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import coil3.compose.AsyncImage
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.m3.Markdown
 import kotlinx.coroutines.flow.flowOf
@@ -285,12 +290,26 @@ private fun IssueHeader(
             color = MaterialTheme.colorScheme.onSurface
         )
 
-        issue.userLogin?.let { login ->
-            Text(
-                text = login,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        Row(modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically) {
+
+            issue.userAvatar?.let {
+                avatar ->
+                AsyncImage(
+                    model = avatar,
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp).clip(CircleShape)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+
+            issue.userLogin?.let { login ->
+                Text(
+                    text = login,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         IssueDates(issue = issue)
@@ -456,11 +475,19 @@ private fun CommentItem(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = comment.userLogin ?: stringResource(R.string.issue_author_unknown),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(
+                model = comment.userAvatar,
+                contentDescription = null,
+                modifier = Modifier.size(32.dp).clip(CircleShape)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = comment.userLogin ?: stringResource(R.string.issue_author_unknown),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Markdown(
             content = preparedContent,
             imageTransformer = Coil3ImageTransformerImpl
@@ -565,7 +592,7 @@ private val previewIssue = Issue(
     number = 24,
     title = "Показать issues в отдельной вкладке",
     userLogin = "mks14",
-    userAvatar = null,
+    userAvatar = "https://google.com",
     userId = 14L,
     body = "Нужно вынести список issues на отдельный таб и показывать счётчики " +
             "открытых и закрытых issue в заголовке.",
