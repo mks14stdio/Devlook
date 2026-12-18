@@ -28,4 +28,18 @@ interface IssueRepository {
         repo: String,
         issueNumber: Int,
     ): Flow<PagingData<IssueComment>>
+
+    suspend fun createComment(
+        owner: String,
+        repo: String,
+        issueNumber: Int,
+        body: String,
+    ): Result<IssueComment>
+
+    suspend fun updateComment(
+        owner: String,
+        repo: String,
+        commentId: Long,
+        body: String,
+    ): Result<IssueComment>
 }

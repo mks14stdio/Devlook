@@ -1,12 +1,16 @@
 package ru.mks14.devlook.data.network
 
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 import ru.mks14.devlook.data.network.dto.BlobDto
 import ru.mks14.devlook.data.network.dto.BranchDto
 import ru.mks14.devlook.data.network.dto.CommitDto
 import ru.mks14.devlook.data.network.dto.IssueCommentDto
+import ru.mks14.devlook.data.network.dto.IssueCommentRequestDto
 import ru.mks14.devlook.data.network.dto.IssueDto
 import ru.mks14.devlook.data.network.dto.RepoDto
 import ru.mks14.devlook.data.network.dto.SearchIssuesDto
@@ -84,6 +88,22 @@ interface GithubApi {
         @Query("per_page") perPage: Int = PER_PAGE,
         @Query("page") page: Int = 1,
     ): List<IssueCommentDto>
+
+    @POST("repos/{owner}/{repo}/issues/{issue_number}/comments")
+    suspend fun createIssueComment(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("issue_number") issueNumber: Int,
+        @Body request: IssueCommentRequestDto,
+    ): IssueCommentDto
+
+    @PATCH("repos/{owner}/{repo}/issues/comments/{comment_id}")
+    suspend fun updateIssueComment(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("comment_id") commentId: Long,
+        @Body request: IssueCommentRequestDto,
+    ): IssueCommentDto
 
     @GET("search/issues")
     suspend fun searchIssues(

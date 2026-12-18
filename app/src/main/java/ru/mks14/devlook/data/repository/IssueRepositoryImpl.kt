@@ -11,6 +11,7 @@ import ru.mks14.devlook.data.network.GithubErrorMapper
 import ru.mks14.devlook.data.network.IssueCommentsPagingSource
 import ru.mks14.devlook.data.network.IssuePagingSource
 import ru.mks14.devlook.data.network.apiCall
+import ru.mks14.devlook.data.network.dto.IssueCommentRequestDto
 import ru.mks14.devlook.data.network.dto.toDomain
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueComment
@@ -99,4 +100,32 @@ class IssueRepositoryImpl(
             )
         }
     ).flow
+
+    override suspend fun createComment(
+        owner: String,
+        repo: String,
+        issueNumber: Int,
+        body: String,
+    ): Result<IssueComment> = apiCall(errorMapper, Resource.Issue) {
+        githubApi.createIssueComment(
+            owner = owner,
+            repo = repo,
+            issueNumber = issueNumber,
+            request = IssueCommentRequestDto(body = body)
+        ).toDomain()
+    }
+
+    override suspend fun updateComment(
+        owner: String,
+        repo: String,
+        commentId: Long,
+        body: String,
+    ): Result<IssueComment> = apiCall(errorMapper, Resource.Issue) {
+        githubApi.updateIssueComment(
+            owner = owner,
+            repo = repo,
+            commentId = commentId,
+            request = IssueCommentRequestDto(body = body)
+        ).toDomain()
+    }
 }

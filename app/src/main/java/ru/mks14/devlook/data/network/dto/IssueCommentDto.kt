@@ -10,6 +10,11 @@ data class IssueCommentDto(
     val user: IssueUser? = null,
 )
 
+@Serializable
+data class IssueCommentRequestDto(
+    val body: String,
+)
+
 fun IssueCommentDto.toDomain(): IssueComment = IssueComment(
     id = id,
     body = body.orEmpty(),
