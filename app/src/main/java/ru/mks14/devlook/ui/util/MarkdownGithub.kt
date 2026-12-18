@@ -16,6 +16,6 @@ fun String.linkifyGitHubIssues(owner: String, repo: String): String {
     val issueRegex = Regex("""(?<![\w/\[])([a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+)?#(\d+)(?![^\[]*\])""")
     return issueRegex.replace(this) { match ->
         val target = match.groupValues[1].ifBlank { "$owner/$repo" }
-        "[${match.value}](issue://$target#${match.groupValues[2]})"
+        "[${match.value}](https:/github.com/$target/issues/${match.groupValues[2]})"
     }
 }
