@@ -1,6 +1,7 @@
 package ru.mks14.devlook.ui.screen.repo
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Branch
 import ru.mks14.devlook.domain.model.Commit
 import ru.mks14.devlook.domain.model.Content
@@ -8,6 +9,7 @@ import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueCounts
 import ru.mks14.devlook.domain.model.Label
 import ru.mks14.devlook.domain.model.Repo
+import ru.mks14.devlook.domain.model.Resource
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -125,7 +127,7 @@ class RepoScreenPreviewParameterProvider :
             issues = previewIssuesList
         ),
         Params(
-            state = UIState.Error,
+            state = UIState.Error(ApiException.NotFound(Resource.Repo)),
             issues = emptyList()
         )
     )

@@ -1,7 +1,9 @@
 package ru.mks14.devlook.ui.screen.repo.content
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Content
+import ru.mks14.devlook.domain.model.Resource
 
 private val previewContentTree = Content.Tree(
     sha = "8f3c2a1b9d4e5f6a7b8c9d0e1f2a3b4c5d6e7f80",
@@ -24,6 +26,10 @@ class ContentScreenPreviewParameterProvider :
         Params(
             state = ContentUIState.NotViewable,
             path = "app/src/main/AndroidManifest.xml"
+        ),
+        Params(
+            state = ContentUIState.Error(ApiException.NotFound(Resource.Tree)),
+            path = "app/src"
         )
     )
 

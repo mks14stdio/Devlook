@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 import ru.mks14.devlook.R
+import ru.mks14.devlook.ui.component.toUserMessage
 import ru.mks14.devlook.ui.theme.DevlookTheme
 
 
@@ -102,6 +103,8 @@ private fun LoginScreenContent(
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    val errorMessage = (state as? UIState.Error)?.error?.toUserMessage()
+
                     if (state is UIState.Loading) CircularProgressIndicator()
                     OutlinedTextField(
                         state = textFieldState,
@@ -120,7 +123,7 @@ private fun LoginScreenContent(
                         onClick = onLogin,
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(0.dp),
-                        enabled = state is UIState.Idle
+                        enabled = state !is UIState.Loading
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
@@ -128,6 +131,15 @@ private fun LoginScreenContent(
                         ) {
                             Text(stringResource(R.string.bt_login))
                         }
+                    }
+                    if (errorMessage != null) {
+                        Text(
+                            text = errorMessage,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                     Text(
                         stringResource(R.string.github_permissions_required),

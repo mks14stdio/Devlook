@@ -103,7 +103,7 @@ internal fun IssueScreen(
                     CircularProgressIndicator()
                 }
 
-                UIState.Error -> ErrorState(onRetry = onRetry)
+                is UIState.Error -> ErrorState(error = state.error, onRetry = onRetry)
 
                 is UIState.Success -> IssueContent(
                     userLogin = state.ownerLogin,

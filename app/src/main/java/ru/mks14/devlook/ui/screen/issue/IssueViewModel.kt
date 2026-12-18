@@ -9,12 +9,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Issue
+import ru.mks14.devlook.domain.model.toApiException
 import ru.mks14.devlook.domain.repository.IssueRepository
 
 sealed interface UIState {
     object Loading : UIState
-    object Error : UIState
+    data class Error(val error: ApiException) : UIState
     data class Success(val ownerLogin: String, val repoName: String, val issue: Issue) : UIState
 }
 
@@ -76,9 +78,9 @@ class IssueViewModel(
                 )
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 if (showLoading || _state.value !is UIState.Success) {
-                    _state.value = UIState.Error
+                    _state.value = UIState.Error(e.toApiException())
                 }
             } finally {
                 _isRefreshing.value = false

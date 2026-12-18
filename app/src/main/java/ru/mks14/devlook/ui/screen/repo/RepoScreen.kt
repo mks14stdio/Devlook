@@ -140,7 +140,7 @@ private fun RepoScreen(
                     CircularProgressIndicator()
                 }
 
-                UIState.Error -> ErrorState(onRetry = onRetry)
+                is UIState.Error -> ErrorState(error = state.error, onRetry = onRetry)
 
                 is UIState.Success -> {
                     RepoContent(

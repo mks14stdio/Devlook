@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +40,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.Content
+import ru.mks14.devlook.ui.component.ErrorState
 import ru.mks14.devlook.ui.navigation.ContentRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
 
@@ -95,7 +95,7 @@ private fun ContentScreen(
                     CircularProgressIndicator()
                 }
 
-                ContentUIState.Error -> ErrorState(onRetry = onRetry)
+                is ContentUIState.Error -> ErrorState(error = state.error, onRetry = onRetry)
 
                 ContentUIState.NotViewable -> Box(
                     modifier = Modifier.fillMaxSize(),
@@ -154,29 +154,6 @@ private fun ContentScreen(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ErrorState(
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.error_load),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error
-        )
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.bt_retry))
         }
     }
 }

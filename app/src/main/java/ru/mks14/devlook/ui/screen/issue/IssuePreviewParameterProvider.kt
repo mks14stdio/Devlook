@@ -1,9 +1,11 @@
 package ru.mks14.devlook.ui.screen.issue
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueComment
 import ru.mks14.devlook.domain.model.Label
+import ru.mks14.devlook.domain.model.Resource
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -74,7 +76,7 @@ class IssueScreenPreviewParameterProvider :
             comments = emptyList()
         ),
         Params(
-            state = UIState.Error,
+            state = UIState.Error(ApiException.NotFound(Resource.Issue)),
             comments = emptyList()
         )
     )

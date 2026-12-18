@@ -9,11 +9,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Branch
 import ru.mks14.devlook.domain.model.Commit
 import ru.mks14.devlook.domain.model.Content
 import ru.mks14.devlook.domain.model.IssueCounts
 import ru.mks14.devlook.domain.model.Repo
+import ru.mks14.devlook.domain.model.toApiException
 import ru.mks14.devlook.domain.repository.BranchRepository
 import ru.mks14.devlook.domain.repository.CommitRepository
 import ru.mks14.devlook.domain.repository.IssueRepository
@@ -23,7 +25,7 @@ import ru.mks14.devlook.domain.repository.TreeRepository
 
 sealed interface UIState {
     object Loading : UIState
-    object Error : UIState
+    data class Error(val error: ApiException) : UIState
     data class Success(
         val repo: Repo,
         val reposBranches: List<Branch>,
@@ -171,7 +173,7 @@ class RepoViewModel(
             block()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            UIState.Error
+        } catch (e: Exception) {
+            UIState.Error(e.toApiException())
         }
 }

@@ -37,6 +37,8 @@ import com.mikepenz.markdown.m3.Markdown
 import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueComment
+import ru.mks14.devlook.domain.model.toApiException
+import ru.mks14.devlook.ui.component.toUserMessage
 import ru.mks14.devlook.ui.util.convertHtmlImagesToMarkdown
 import ru.mks14.devlook.ui.util.linkifyGitHubIssues
 
@@ -97,7 +99,7 @@ internal fun IssueContent(
                 }
             }
 
-            when (comments.loadState.append) {
+            when (val append = comments.loadState.append) {
                 is LoadState.Loading -> item(key = "append_loading") {
                     Box(
                         modifier = Modifier
@@ -118,7 +120,7 @@ internal fun IssueContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stringResource(R.string.error_load),
+                            text = append.error.toApiException().toUserMessage(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -154,7 +156,7 @@ private fun CommentsPlaceholder(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = stringResource(R.string.error_load),
+                    text = refresh.error.toApiException().toUserMessage(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error
                 )

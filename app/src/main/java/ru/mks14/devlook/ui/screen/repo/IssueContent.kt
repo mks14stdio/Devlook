@@ -42,11 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import ru.mks14.devlook.R
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Issue
 import ru.mks14.devlook.domain.model.IssueCounts
+import ru.mks14.devlook.domain.model.toApiException
 import ru.mks14.devlook.ui.component.ErrorState
 import ru.mks14.devlook.ui.component.IssueStateChip
 import ru.mks14.devlook.ui.component.LabelChip
+import ru.mks14.devlook.ui.component.toUserMessage
 import ru.mks14.devlook.ui.theme.DevlookTheme
 import ru.mks14.devlook.ui.util.previewPagingItems
 
@@ -82,6 +85,7 @@ internal fun IssuesTab(
 
         refresh is LoadState.Error && issues.itemCount == 0 -> {
             ErrorState(
+                error = refresh.error.toApiException(),
                 onRetry = issues::retry,
                 modifier = modifier
             )
@@ -142,7 +146,7 @@ internal fun IssuesTab(
                     }
                 }
 
-                when (issues.loadState.append) {
+                when (val append = issues.loadState.append) {
                     is LoadState.Loading -> item(key = "append_loading") {
                         Box(
                             modifier = Modifier
@@ -155,22 +159,10 @@ internal fun IssuesTab(
                     }
 
                     is LoadState.Error -> item(key = "append_error") {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.error_load),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            TextButton(onClick = issues::retry) {
-                                Text(stringResource(R.string.bt_retry))
-                            }
-                        }
+                        AppendError(
+                            error = append.error.toApiException(),
+                            onRetry = issues::retry
+                        )
                     }
 
                     is LoadState.NotLoading -> Unit
@@ -281,6 +273,30 @@ private fun Issue.State.image() = when (this) {
     Issue.State.Unknown -> Icons.Default.QuestionMark
     Issue.State.Open -> Icons.Outlined.Circle
     Issue.State.Closed -> Icons.Default.RemoveCircleOutline
+}
+
+@Composable
+private fun AppendError(
+    error: ApiException,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = error.toUserMessage(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.bt_retry))
+        }
+    }
 }
 
 @PreviewLightDark

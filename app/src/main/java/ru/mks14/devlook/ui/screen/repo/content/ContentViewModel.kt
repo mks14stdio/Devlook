@@ -7,12 +7,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Content
+import ru.mks14.devlook.domain.model.toApiException
 import ru.mks14.devlook.domain.repository.TreeRepository
 
 sealed interface ContentUIState {
     object Loading : ContentUIState
-    object Error : ContentUIState
+    data class Error(val error: ApiException) : ContentUIState
     object NotViewable : ContentUIState
     data class SuccessBlob(val data: List<String>) : ContentUIState
     data class Success(val tree: Content.Tree) : ContentUIState
@@ -61,11 +63,11 @@ class ContentViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 if (isFile) {
                     ContentUIState.NotViewable
                 } else {
-                    ContentUIState.Error
+                    ContentUIState.Error(e.toApiException())
                 }
             }
         }

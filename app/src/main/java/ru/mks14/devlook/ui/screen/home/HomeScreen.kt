@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ForkRight
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -40,7 +39,11 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import org.koin.androidx.compose.koinViewModel
 import ru.mks14.devlook.R
+import ru.mks14.devlook.domain.model.ApiException
 import ru.mks14.devlook.domain.model.Repo
+import ru.mks14.devlook.domain.model.toApiException
+import ru.mks14.devlook.ui.component.ErrorState
+import ru.mks14.devlook.ui.component.toUserMessage
 import ru.mks14.devlook.ui.navigation.HomeRoute
 
 fun EntryProviderScope<NavKey>.homeScreen(onRepo: (Repo) -> Unit) {
@@ -85,7 +88,11 @@ private fun HomeContent(
 
 
         refresh is LoadState.Error && repos.itemCount == 0 -> {
-            ErrorState(modifier = modifier, onRetry = repos::retry)
+            ErrorState(
+                error = refresh.error.toApiException(),
+                onRetry = repos::retry,
+                modifier = modifier
+            )
         }
 
         repos.itemCount == 0 -> {
@@ -118,7 +125,7 @@ private fun HomeContent(
                         }
                     }
 
-                    when (repos.loadState.append) {
+                    when (val append = repos.loadState.append) {
                         is LoadState.Loading -> item(key = "append_loading") {
                             Box(
                                 modifier = Modifier
@@ -131,7 +138,10 @@ private fun HomeContent(
                         }
 
                         is LoadState.Error -> item(key = "append_error") {
-                            AppendError(onRetry = repos::retry)
+                            AppendError(
+                                error = append.error.toApiException(),
+                                onRetry = repos::retry
+                            )
                         }
 
                         is LoadState.NotLoading -> Unit
@@ -143,30 +153,8 @@ private fun HomeContent(
 }
 
 @Composable
-private fun ErrorState(
-    modifier: Modifier = Modifier,
-    onRetry: () -> Unit
-) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.error_load),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error
-        )
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.bt_retry))
-        }
-    }
-}
-
-@Composable
 private fun AppendError(
+    error: ApiException,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -178,7 +166,7 @@ private fun AppendError(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.error_load),
+            text = error.toUserMessage(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error
         )
