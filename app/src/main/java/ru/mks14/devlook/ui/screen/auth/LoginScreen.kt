@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -44,9 +43,9 @@ fun LoginScreen(modifier: Modifier = Modifier) {
     val viewModel: LoginViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LoginScreenContent(
+        modifier = modifier,
         state = state,
         textFieldState = viewModel.textFieldState,
-        onTokenInputChange = viewModel::fieldChange,
         onClear = viewModel::clear,
         onLogin = viewModel::login
     )
@@ -57,7 +56,6 @@ private fun LoginScreenContent(
     state: UIState,
     textFieldState: TextFieldState,
     modifier: Modifier = Modifier,
-    onTokenInputChange: (String) -> Unit = {},
     onClear: () -> Unit = {},
     onLogin: () -> Unit = {}
 ) {
@@ -116,9 +114,6 @@ private fun LoginScreenContent(
                             }
                         },
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        inputTransformation = InputTransformation {
-                            onTokenInputChange(asCharSequence().toString())
-                        },
                         modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text(stringResource(R.string.tf_token_placeholder)) })
                     Button(
@@ -150,7 +145,7 @@ private fun LoginScreenContent(
 
 @PreviewLightDark
 @Composable
-private fun HomeScreenPreview() {
+private fun LoginScreenPreview() {
     DevlookTheme {
         LoginScreenContent(
             state = UIState.Idle,

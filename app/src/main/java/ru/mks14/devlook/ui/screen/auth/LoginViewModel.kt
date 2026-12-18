@@ -26,9 +26,6 @@ class LoginViewModel(
         textFieldState.clearText()
     }
 
-    fun fieldChange(s: String) {
-        textFieldState.setTextAndPlaceCursorAtEnd(s)
-    }
 
     fun login() {
         viewModelScope.launch {
