@@ -10,6 +10,7 @@ import retrofit2.create
 import ru.mks14.devlook.data.network.AuthInterceptor
 import ru.mks14.devlook.data.network.GithubApi
 import ru.mks14.devlook.data.network.GithubAuth
+import ru.mks14.devlook.data.network.GithubErrorMapper
 import ru.mks14.devlook.data.network.TokenProvider
 import kotlin.time.Duration.Companion.seconds
 
@@ -22,6 +23,8 @@ val networkModule = module {
             coerceInputValues = true
         }
     }
+
+    single { GithubErrorMapper(get()) }
 
 
     single<OkHttpClient> {

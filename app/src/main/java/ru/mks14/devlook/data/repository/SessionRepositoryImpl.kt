@@ -6,14 +6,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import ru.mks14.devlook.data.network.GithubAuth
+import ru.mks14.devlook.data.network.GithubErrorMapper
 import ru.mks14.devlook.data.network.TokenProvider
+import ru.mks14.devlook.data.network.apiCall
 import ru.mks14.devlook.data.session.TokenStore
+import ru.mks14.devlook.domain.model.ApiException
+import ru.mks14.devlook.domain.model.Resource
 import ru.mks14.devlook.domain.model.Session
 import ru.mks14.devlook.domain.repository.SessionRepository
 
 class SessionRepositoryImpl(
     private val tokenStore: TokenStore,
     private val githubAuth: GithubAuth,
+    private val errorMapper: GithubErrorMapper,
     scope: CoroutineScope
 ) : SessionRepository, TokenProvider {
 
@@ -35,16 +40,19 @@ class SessionRepositoryImpl(
 
     override fun token(): String? = _token.value
 
-    override suspend fun login(token: String): Result<Unit> = runCatching {
-
-        githubAuth.user("Bearer $token")
-
+    override suspend fun login(token: String): Result<Unit> {
         val normalized = token.trim()
-        require(normalized.isNotEmpty()) { "Token must not be blank" }
+        if (normalized.isEmpty()) {
+            return Result.failure(ApiException.Validation())
+        }
 
-        tokenStore.saveToken(normalized)
-        _token.value = normalized
-        _session.value = Session.Authenticated()
+        return apiCall(errorMapper, Resource.User) {
+            githubAuth.user("Bearer $normalized")
+
+            tokenStore.saveToken(normalized)
+            _token.value = normalized
+            _session.value = Session.Authenticated()
+        }
     }
 
     override suspend fun logout() {

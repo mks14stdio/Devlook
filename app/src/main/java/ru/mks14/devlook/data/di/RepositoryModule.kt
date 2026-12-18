@@ -15,23 +15,23 @@ import ru.mks14.devlook.domain.repository.TreeRepository
 val repositoryModule = module {
 
     single<RepoRepository> {
-        RepoRepositoryImpl(get())
+        RepoRepositoryImpl(get(), get())
     }
 
     single<CommitRepository> {
-        CommitRepositoryImpl(get())
+        CommitRepositoryImpl(get(), get())
     }
 
     single<TreeRepository> {
-        TreeRepositoryImpl(get())
+        TreeRepositoryImpl(get(), get())
     }
 
     single<BranchRepository> {
-        BranchRepositoryImpl(get())
+        BranchRepositoryImpl(get(), get())
     }
 
     single<IssueRepository> {
-        IssueRepositoryImpl(get())
+        IssueRepositoryImpl(get(), get())
     }
 
 }

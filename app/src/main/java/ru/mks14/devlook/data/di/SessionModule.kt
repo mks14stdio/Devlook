@@ -16,7 +16,7 @@ val sessionModule = module {
     single<Aead> { TinkAeadFactory.create(androidContext()) }
     single<TokenStore> { DataStoreTokenStore(androidContext(), get()) }
 
-    single { SessionRepositoryImpl(get(), get(), get()) }.binds(
+    single { SessionRepositoryImpl(get(), get(), get(), get()) }.binds(
         arrayOf(
             SessionRepository::class,
             TokenProvider::class
