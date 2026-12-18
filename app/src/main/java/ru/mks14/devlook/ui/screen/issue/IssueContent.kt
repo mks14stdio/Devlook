@@ -13,10 +13,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,9 +54,17 @@ internal fun IssueContent(
     issue: Issue,
     comments: LazyPagingItems<IssueComment>,
     modifier: Modifier = Modifier,
+    addedComments: List<IssueComment> = emptyList(),
+    updatedComments: Map<Long, IssueComment> = emptyMap(),
     isRefreshing: Boolean = false,
-    onRefresh: () -> Unit = {}
+    onRefresh: () -> Unit = {},
+    onNewComment: () -> Unit = {},
+    onEditComment: (IssueComment) -> Unit = {}
 ) {
+    val addedCommentIds = remember(addedComments) {
+        addedComments.mapTo(HashSet()) { it.id }
+    }
+
     PullToRefreshBox(
         isRefreshing = isRefreshing || comments.loadState.refresh is LoadState.Loading,
         onRefresh = onRefresh
@@ -70,18 +83,27 @@ internal fun IssueContent(
             }
 
             item(key = "comments_title") {
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.comments_count,
-                        issue.commentsCount,
-                        issue.commentsCount
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.comments_count,
+                            issue.commentsCount,
+                            issue.commentsCount
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    TextButton(onClick = onNewComment) {
+                        Text(stringResource(R.string.comment_new_action))
+                    }
+                }
             }
 
-            if (comments.itemCount == 0) {
+            if (comments.itemCount == 0 && addedComments.isEmpty()) {
                 item(key = "comments_placeholder") {
                     CommentsPlaceholder(
                         refresh = comments.loadState.refresh,
@@ -95,8 +117,29 @@ internal fun IssueContent(
                 key = { index -> comments.peek(index)?.id ?: index }
             ) { index ->
                 comments[index]?.let { comment ->
-                    CommentItem(comment = comment, owner = userLogin, repo = repoName)
+                    if (comment.id !in addedCommentIds) {
+                        val displayedComment = updatedComments[comment.id] ?: comment
+                        CommentItem(
+                            comment = displayedComment,
+                            owner = userLogin,
+                            repo = repoName,
+                            onEdit = { onEditComment(displayedComment) }
+                        )
+                    }
                 }
+            }
+
+            items(
+                items = addedComments,
+                key = { "local_${it.id}" }
+            ) { comment ->
+                val displayedComment = updatedComments[comment.id] ?: comment
+                CommentItem(
+                    comment = displayedComment,
+                    owner = userLogin,
+                    repo = repoName,
+                    onEdit = { onEditComment(displayedComment) }
+                )
             }
 
             when (val append = comments.loadState.append) {
@@ -179,7 +222,8 @@ private fun CommentItem(
     comment: IssueComment,
     owner: String,
     repo: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null
 ) {
     val preparedContent = remember(comment.body, owner, repo) {
         comment.body.convertHtmlImagesToMarkdown().linkifyGitHubIssues(owner, repo)
@@ -206,8 +250,22 @@ private fun CommentItem(
             Text(
                 text = comment.userLogin ?: stringResource(R.string.issue_author_unknown),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f)
             )
+            if (onEdit != null) {
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.comment_edit),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
         Markdown(
             content = preparedContent,

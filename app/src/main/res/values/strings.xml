@@ -24,6 +24,8 @@
     <string name="error_timeout">GitHub не отвечает. Попробуйте ещё раз.</string>
     <string name="error_unexpected">Не удалось загрузить данные. Попробуйте ещё раз.</string>
     <string name="bt_retry">Повторить</string>
+    <string name="bt_cancel">Отмена</string>
+    <string name="bt_close">Закрыть</string>
     <string name="clear">Очистить</string>
     <string name="bt_back">Назад</string>
     <string name="more_options">Дополнительные действия</string>
@@ -77,6 +79,21 @@
         <item quantity="other">%d лет назад</item>
     </plurals>
     <string name="comments_empty">Комментариев пока нет</string>
+    <string name="comment_new_action">Написать</string>
+    <string name="comment_new_title">Новый комментарий</string>
+    <string name="comment_edit_title">Редактирование комментария</string>
+    <string name="comment_edit">Редактировать комментарий</string>
+    <string name="comment_placeholder">Напишите комментарий…</string>
+    <string name="comment_editor_tab">Редактор</string>
+    <string name="comment_preview_tab">Просмотр</string>
+    <string name="comment_preview_empty">Нечего показать</string>
+    <string name="comment_send">Отправить</string>
+    <string name="comment_save">Сохранить</string>
+    <string name="comment_discard_title">Выйти без сохранения?</string>
+    <string name="comment_discard_message">Введённый текст будет потерян.</string>
+    <string name="comment_discard_confirm">Выйти</string>
+    <string name="comment_too_long">Слишком длинный комментарий. Максимум %1$d символов.</string>
+    <string name="comment_char_count">%1$d / %2$d</string>
     <plurals name="comments_count">
         <item quantity="one">%d комментарий</item>
         <item quantity="few">%d комментария</item>

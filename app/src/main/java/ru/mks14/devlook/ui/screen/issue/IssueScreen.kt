@@ -47,13 +47,30 @@ fun EntryProviderScope<NavKey>.issueScreen(onBack: () -> Unit) {
         }
         val state by viewModel.state.collectAsStateWithLifecycle()
         val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+        val editorState by viewModel.editorState.collectAsStateWithLifecycle()
+        val addedComments by viewModel.addedComments.collectAsStateWithLifecycle()
+        val updatedComments by viewModel.updatedComments.collectAsStateWithLifecycle()
         val comments = viewModel.comments.collectAsLazyPagingItems()
 
         IssueScreen(
-            state = state, comments = comments, isRefreshing = isRefreshing, onRefresh = {
+            state = state,
+            comments = comments,
+            editorState = editorState,
+            addedComments = addedComments,
+            updatedComments = updatedComments,
+            isRefreshing = isRefreshing,
+            onRefresh = {
                 viewModel.refresh()
                 comments.refresh()
-            }, onBack = onBack, onRetry = viewModel::retry
+            },
+            onBack = onBack,
+            onRetry = viewModel::retry,
+            onNewComment = viewModel::openNewComment,
+            onEditComment = viewModel::openEditComment,
+            onCommentBodyChange = viewModel::updateCommentDraft,
+            onEditorTabSelect = viewModel::selectEditorTab,
+            onEditorSubmit = viewModel::submitComment,
+            onEditorDismiss = viewModel::dismissEditor
         )
     }
 }
@@ -64,11 +81,32 @@ internal fun IssueScreen(
     state: UIState,
     comments: LazyPagingItems<IssueComment>,
     modifier: Modifier = Modifier,
+    editorState: CommentEditorState? = null,
+    addedComments: List<IssueComment> = emptyList(),
+    updatedComments: Map<Long, IssueComment> = emptyMap(),
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onBack: () -> Unit = {},
-    onRetry: () -> Unit = {}
+    onRetry: () -> Unit = {},
+    onNewComment: () -> Unit = {},
+    onEditComment: (IssueComment) -> Unit = {},
+    onCommentBodyChange: (String) -> Unit = {},
+    onEditorTabSelect: (CommentEditorTab) -> Unit = {},
+    onEditorSubmit: () -> Unit = {},
+    onEditorDismiss: () -> Unit = {},
 ) {
+    if (editorState != null) {
+        IssueCommentEditor(
+            commentEditorState = editorState,
+            onBodyChange = onCommentBodyChange,
+            onTabSelect = onEditorTabSelect,
+            onSubmit = onEditorSubmit,
+            onCancel = onEditorDismiss,
+            modifier = modifier
+        )
+        return
+    }
+
     val context = LocalContext.current
     val issue = (state as? UIState.Success)?.issue
     val shareTitle = issue?.let { "#${it.number} ${it.title}" }.orEmpty()
@@ -110,8 +148,12 @@ internal fun IssueScreen(
                     repoName = state.repoName,
                     issue = state.issue,
                     comments = comments,
+                    addedComments = addedComments,
+                    updatedComments = updatedComments,
                     isRefreshing = isRefreshing,
-                    onRefresh = onRefresh
+                    onRefresh = onRefresh,
+                    onNewComment = onNewComment,
+                    onEditComment = onEditComment
                 )
             }
         }
