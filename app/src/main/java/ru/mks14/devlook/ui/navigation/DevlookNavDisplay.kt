@@ -13,8 +13,8 @@ import androidx.navigation3.ui.NavDisplay
 import ru.mks14.devlook.domain.model.Content
 import ru.mks14.devlook.ui.screen.home.homeScreen
 import ru.mks14.devlook.ui.screen.issue.issueScreen
-import ru.mks14.devlook.ui.screen.repo.contentScreen
-import ru.mks14.devlook.ui.screen.repo.displayName
+import ru.mks14.devlook.ui.screen.repo.content.contentScreen
+import ru.mks14.devlook.ui.screen.repo.content.displayName
 import ru.mks14.devlook.ui.screen.repo.repoScreen
 
 
