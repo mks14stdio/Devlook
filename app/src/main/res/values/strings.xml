@@ -82,6 +82,8 @@
         <item quantity="other">%d закрыто</item>
     </plurals>
     <string name="content_not_viewable">Нельзя открыть контент</string>
+    <string name="repo_private">Private</string>
+    <string name="repo_public">Public</string>
     <plurals name="branches_count">
         <item quantity="one">%d ветка</item>
         <item quantity="few">%d ветки</item>

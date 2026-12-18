@@ -1,4 +1,4 @@
-package ru.mks14.devlook.ui.screen.repo
+package ru.mks14.devlook.ui.screen.repo.content
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -181,7 +181,6 @@ private fun ErrorState(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ContentTopAppBar(
     path: String,
@@ -210,34 +209,16 @@ private fun ContentTopAppBar(
     )
 }
 
-private val previewContentTree = Content.Tree(
-    sha = "8f3c2a1b9d4e5f6a7b8c9d0e1f2a3b4c5d6e7f80",
-    files = listOf(
-        Content.SubDir(sha = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b", name = "main"),
-        Content.SubDir(sha = "2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c", name = "test"),
-        Content.Blob(sha = "3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d", name = "build.gradle.kts"),
-        Content.Blob(sha = "4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e", name = "README.md")
-    )
-)
-
 @PreviewLightDark
 @Composable
-private fun ContentScreenPreview() {
+private fun ContentScreenPreview(
+    @PreviewParameter(ContentScreenPreviewParameterProvider::class)
+    params: ContentScreenPreviewParameterProvider.Params
+) {
     DevlookTheme {
         ContentScreen(
-            state = ContentUIState.Success(previewContentTree),
-            path = "app/src"
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun ContentFilePreview() {
-    DevlookTheme {
-        ContentScreen(
-            state = ContentUIState.NotViewable,
-            path = "app/src/main/AndroidManifest.xml"
+            state = params.state,
+            path = params.path
         )
     }
 }

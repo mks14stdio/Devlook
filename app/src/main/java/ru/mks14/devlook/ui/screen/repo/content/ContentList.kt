@@ -1,4 +1,4 @@
-package ru.mks14.devlook.ui.screen.repo
+package ru.mks14.devlook.ui.screen.repo.content
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import ru.mks14.devlook.domain.model.Content
 
 @Composable
-fun ContentList(
+internal fun ContentList(
     files: List<Content>,
     onContentClick: (Content) -> Unit,
     modifier: Modifier = Modifier

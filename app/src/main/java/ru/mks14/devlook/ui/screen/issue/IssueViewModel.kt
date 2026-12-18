@@ -30,7 +30,6 @@ class IssueViewModel(
     val state: StateFlow<UIState> = _state.asStateFlow()
 
 
-
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 

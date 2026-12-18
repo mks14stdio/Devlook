@@ -1,4 +1,4 @@
-package ru.mks14.devlook.ui.screen.repo
+package ru.mks14.devlook.ui.screen.repo.content
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

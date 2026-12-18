@@ -15,7 +15,7 @@ import ru.mks14.devlook.data.di.sessionModule
 import ru.mks14.devlook.ui.screen.auth.LoginViewModel
 import ru.mks14.devlook.ui.screen.home.HomeViewModel
 import ru.mks14.devlook.ui.screen.issue.IssueViewModel
-import ru.mks14.devlook.ui.screen.repo.ContentViewModel
+import ru.mks14.devlook.ui.screen.repo.content.ContentViewModel
 import ru.mks14.devlook.ui.screen.repo.RepoViewModel
 
 class DevlookApplication : Application() {
