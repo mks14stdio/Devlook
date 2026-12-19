@@ -42,4 +42,10 @@ interface IssueRepository {
         commentId: Long,
         body: String,
     ): Result<IssueComment>
+
+    suspend fun deleteComment(
+        owner: String,
+        repo: String,
+        commentId: Long,
+    ): Result<Unit>
 }

@@ -39,8 +39,9 @@ data class IssueDto(
     @SerialName("state_reason") val stateReason: String? = null,
     @SerialName("html_url") val htmlUrl: String = "",
     @SerialName("pull_request")
-    val pullRequest: JsonElement? = null // Pull request — это тоже issue, но содержит этот ключ
+    val pullRequest: JsonElement? = null
 )
+
 
 @OptIn(ExperimentalTime::class)
 fun IssueDto.toDomain(): Issue = Issue(
@@ -75,6 +76,8 @@ private fun String.toIssueState(): Issue.State = when (this) {
 }
 
 private fun String?.toStateReason(): Issue.StateReason = when (this) {
+    "duplicate" -> Issue.StateReason.Duplicate
+    "reopened" -> Issue.StateReason.Reopened
     "completed" -> Issue.StateReason.Completed
     "not_planned" -> Issue.StateReason.NotPlanned
     else -> Issue.StateReason.Unknown

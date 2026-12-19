@@ -128,4 +128,16 @@ class IssueRepositoryImpl(
             request = IssueCommentRequestDto(body = body)
         ).toDomain()
     }
+
+    override suspend fun deleteComment(
+        owner: String,
+        repo: String,
+        commentId: Long,
+    ): Result<Unit> = apiCall(errorMapper, Resource.Issue) {
+        githubApi.deleteIssueComment(
+            owner = owner,
+            repo = repo,
+            commentId = commentId
+        )
+    }
 }
