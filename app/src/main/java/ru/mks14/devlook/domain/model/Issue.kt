@@ -29,10 +29,12 @@ data class Issue(
         Closed
     }
 
-    // state_reason приходит только для закрытых issue
+
     enum class StateReason {
         Unknown,
         Completed,
+        Duplicate,
+        Reopened,
         NotPlanned
     }
 }
