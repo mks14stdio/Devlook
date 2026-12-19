@@ -4,18 +4,25 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -35,6 +43,7 @@ import ru.mks14.devlook.R
 import ru.mks14.devlook.domain.model.IssueComment
 import ru.mks14.devlook.ui.component.ActionsDropdownMenu
 import ru.mks14.devlook.ui.component.ErrorState
+import ru.mks14.devlook.ui.component.toUserMessage
 import ru.mks14.devlook.ui.navigation.IssueRoute
 import ru.mks14.devlook.ui.theme.DevlookTheme
 import ru.mks14.devlook.ui.util.previewPagingItems
@@ -50,6 +59,10 @@ fun EntryProviderScope<NavKey>.issueScreen(onBack: () -> Unit) {
         val editorState by viewModel.editorState.collectAsStateWithLifecycle()
         val addedComments by viewModel.addedComments.collectAsStateWithLifecycle()
         val updatedComments by viewModel.updatedComments.collectAsStateWithLifecycle()
+        val deletedCommentIds by viewModel.deletedCommentIds.collectAsStateWithLifecycle()
+        val pendingDelete by viewModel.pendingDelete.collectAsStateWithLifecycle()
+        val isDeleting by viewModel.isDeleting.collectAsStateWithLifecycle()
+        val deleteEvent by viewModel.deleteEvent.collectAsStateWithLifecycle()
         val comments = viewModel.comments.collectAsLazyPagingItems()
 
         IssueScreen(
@@ -58,6 +71,10 @@ fun EntryProviderScope<NavKey>.issueScreen(onBack: () -> Unit) {
             editorState = editorState,
             addedComments = addedComments,
             updatedComments = updatedComments,
+            deletedCommentIds = deletedCommentIds,
+            pendingDelete = pendingDelete,
+            isDeleting = isDeleting,
+            deleteEvent = deleteEvent,
             isRefreshing = isRefreshing,
             onRefresh = {
                 viewModel.refresh()
@@ -67,6 +84,10 @@ fun EntryProviderScope<NavKey>.issueScreen(onBack: () -> Unit) {
             onRetry = viewModel::retry,
             onNewComment = viewModel::openNewComment,
             onEditComment = viewModel::openEditComment,
+            onDeleteComment = viewModel::requestDeleteComment,
+            onCancelDeleteComment = viewModel::cancelDeleteComment,
+            onConfirmDeleteComment = viewModel::confirmDeleteComment,
+            onDeleteEventConsumed = viewModel::consumeDeleteEvent,
             onCommentBodyChange = viewModel::updateCommentDraft,
             onEditorTabSelect = viewModel::selectEditorTab,
             onEditorSubmit = viewModel::submitComment,
@@ -84,12 +105,20 @@ internal fun IssueScreen(
     editorState: CommentEditorState? = null,
     addedComments: List<IssueComment> = emptyList(),
     updatedComments: Map<Long, IssueComment> = emptyMap(),
+    deletedCommentIds: Set<Long> = emptySet(),
+    pendingDelete: IssueComment? = null,
+    isDeleting: Boolean = false,
+    deleteEvent: CommentDeleteEvent? = null,
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onBack: () -> Unit = {},
     onRetry: () -> Unit = {},
     onNewComment: () -> Unit = {},
     onEditComment: (IssueComment) -> Unit = {},
+    onDeleteComment: (IssueComment) -> Unit = {},
+    onCancelDeleteComment: () -> Unit = {},
+    onConfirmDeleteComment: () -> Unit = {},
+    onDeleteEventConsumed: () -> Unit = {},
     onCommentBodyChange: (String) -> Unit = {},
     onEditorTabSelect: (CommentEditorTab) -> Unit = {},
     onEditorSubmit: () -> Unit = {},
@@ -112,7 +141,57 @@ internal fun IssueScreen(
     val shareTitle = issue?.let { "#${it.number} ${it.title}" }.orEmpty()
     val url = issue?.htmlUrl.orEmpty()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    val deletedMessage = stringResource(R.string.comment_deleted)
+    val deleteEventMessage = when (val event = deleteEvent) {
+        null -> null
+        CommentDeleteEvent.Deleted -> deletedMessage
+        is CommentDeleteEvent.Error -> event.error.toUserMessage()
+    }
+
+    LaunchedEffect(deleteEvent) {
+        deleteEventMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            onDeleteEventConsumed()
+        }
+    }
+
+    if (pendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = onCancelDeleteComment,
+            title = { Text(stringResource(R.string.comment_delete_title)) },
+            text = { Text(stringResource(R.string.comment_delete_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = onConfirmDeleteComment,
+                    enabled = !isDeleting
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.comment_delete_confirm),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onCancelDeleteComment,
+                    enabled = !isDeleting
+                ) {
+                    Text(stringResource(R.string.bt_cancel))
+                }
+            }
+        )
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             IssueTopBar(state = state, onBack = onBack, onOpenInBrowser = {
                 if (url.isNotBlank()) {
@@ -150,10 +229,12 @@ internal fun IssueScreen(
                     comments = comments,
                     addedComments = addedComments,
                     updatedComments = updatedComments,
+                    deletedCommentIds = deletedCommentIds,
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,
                     onNewComment = onNewComment,
-                    onEditComment = onEditComment
+                    onEditComment = onEditComment,
+                    onDeleteComment = onDeleteComment
                 )
             }
         }

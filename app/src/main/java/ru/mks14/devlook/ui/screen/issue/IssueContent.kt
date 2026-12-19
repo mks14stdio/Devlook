@@ -17,9 +17,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +31,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,13 +63,18 @@ internal fun IssueContent(
     modifier: Modifier = Modifier,
     addedComments: List<IssueComment> = emptyList(),
     updatedComments: Map<Long, IssueComment> = emptyMap(),
+    deletedCommentIds: Set<Long> = emptySet(),
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onNewComment: () -> Unit = {},
-    onEditComment: (IssueComment) -> Unit = {}
+    onEditComment: (IssueComment) -> Unit = {},
+    onDeleteComment: (IssueComment) -> Unit = {}
 ) {
     val addedCommentIds = remember(addedComments) {
         addedComments.mapTo(HashSet()) { it.id }
+    }
+    val visibleAddedComments = remember(addedComments, deletedCommentIds) {
+        addedComments.filterNot { it.id in deletedCommentIds }
     }
 
     PullToRefreshBox(
@@ -103,7 +115,7 @@ internal fun IssueContent(
                 }
             }
 
-            if (comments.itemCount == 0 && addedComments.isEmpty()) {
+            if (comments.itemCount == 0 && visibleAddedComments.isEmpty()) {
                 item(key = "comments_placeholder") {
                     CommentsPlaceholder(
                         refresh = comments.loadState.refresh,
@@ -117,20 +129,21 @@ internal fun IssueContent(
                 key = { index -> comments.peek(index)?.id ?: index }
             ) { index ->
                 comments[index]?.let { comment ->
-                    if (comment.id !in addedCommentIds) {
+                    if (comment.id !in addedCommentIds && comment.id !in deletedCommentIds) {
                         val displayedComment = updatedComments[comment.id] ?: comment
                         CommentItem(
                             comment = displayedComment,
                             owner = userLogin,
                             repo = repoName,
-                            onEdit = { onEditComment(displayedComment) }
+                            onEdit = { onEditComment(displayedComment) },
+                            onDelete = { onDeleteComment(displayedComment) }
                         )
                     }
                 }
             }
 
             items(
-                items = addedComments,
+                items = visibleAddedComments,
                 key = { "local_${it.id}" }
             ) { comment ->
                 val displayedComment = updatedComments[comment.id] ?: comment
@@ -138,7 +151,8 @@ internal fun IssueContent(
                     comment = displayedComment,
                     owner = userLogin,
                     repo = repoName,
-                    onEdit = { onEditComment(displayedComment) }
+                    onEdit = { onEditComment(displayedComment) },
+                    onDelete = { onDeleteComment(displayedComment) }
                 )
             }
 
@@ -223,7 +237,8 @@ private fun CommentItem(
     owner: String,
     repo: String,
     modifier: Modifier = Modifier,
-    onEdit: (() -> Unit)? = null
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     val preparedContent = remember(comment.body, owner, repo) {
         comment.body.convertHtmlImagesToMarkdown().linkifyGitHubIssues(owner, repo)
@@ -253,24 +268,77 @@ private fun CommentItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
-            if (onEdit != null) {
-                IconButton(
-                    onClick = onEdit,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = stringResource(R.string.comment_edit),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+            if (onEdit != null || onDelete != null) {
+                CommentActionsMenu(
+                    onEdit = { onEdit?.invoke() },
+                    onDelete = { onDelete?.invoke() }
+                )
             }
         }
         Markdown(
             content = preparedContent,
             imageTransformer = Coil3ImageTransformerImpl
         )
+    }
+}
+
+@Composable
+private fun CommentActionsMenu(
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.more_options),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.comment_edit)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onEdit()
+                }
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.comment_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onDelete()
+                }
+            )
+        }
     }
 }
 

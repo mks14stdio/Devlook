@@ -23,6 +23,11 @@ sealed interface UIState {
     data class Success(val ownerLogin: String, val repoName: String, val issue: Issue) : UIState
 }
 
+sealed interface CommentDeleteEvent {
+    data object Deleted : CommentDeleteEvent
+    data class Error(val error: ApiException) : CommentDeleteEvent
+}
+
 
 class IssueViewModel(
     val ownerLogin: String,
@@ -46,6 +51,18 @@ class IssueViewModel(
 
     private val _updatedComments = MutableStateFlow<Map<Long, IssueComment>>(emptyMap())
     val updatedComments: StateFlow<Map<Long, IssueComment>> = _updatedComments.asStateFlow()
+
+    private val _deletedCommentIds = MutableStateFlow<Set<Long>>(emptySet())
+    val deletedCommentIds: StateFlow<Set<Long>> = _deletedCommentIds.asStateFlow()
+
+    private val _pendingDelete = MutableStateFlow<IssueComment?>(null)
+    val pendingDelete: StateFlow<IssueComment?> = _pendingDelete.asStateFlow()
+
+    private val _isDeleting = MutableStateFlow(false)
+    val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
+    private val _deleteEvent = MutableStateFlow<CommentDeleteEvent?>(null)
+    val deleteEvent: StateFlow<CommentDeleteEvent?> = _deleteEvent.asStateFlow()
 
     val comments = issueRepository
         .observerIssueComments(
@@ -127,7 +144,7 @@ class IssueViewModel(
                     when (editor.mode) {
                         CommentEditorMode.Create -> {
                             _addedComments.update { it + comment }
-                            updateIssueCommentCount(issueNumber)
+                            updateIssueCommentCount(issueNumber, delta = 1)
                         }
 
                         is CommentEditorMode.Edit -> {
@@ -152,13 +169,64 @@ class IssueViewModel(
         }
     }
 
+    fun requestDeleteComment(comment: IssueComment) {
+        if (_isDeleting.value) return
+        _pendingDelete.value = comment
+    }
+
+    fun cancelDeleteComment() {
+        if (_isDeleting.value) return
+        _pendingDelete.value = null
+    }
+
+    fun confirmDeleteComment() {
+        val comment = _pendingDelete.value ?: return
+        if (_isDeleting.value) return
+
+        _isDeleting.value = true
+
+        viewModelScope.launch {
+            val result = issueRepository.deleteComment(
+                owner = ownerLogin,
+                repo = repoName,
+                commentId = comment.id
+            )
+
+            result.fold(
+                onSuccess = {
+                    _deletedCommentIds.update { it + comment.id }
+                    _addedComments.update { comments ->
+                        comments.filterNot { it.id == comment.id }
+                    }
+                    _updatedComments.update { it - comment.id }
+                    if (_editorState.value?.mode == CommentEditorMode.Edit(comment.id)) {
+                        _editorState.value = null
+                    }
+                    updateIssueCommentCount(issueNumber, delta = -1)
+                    _pendingDelete.value = null
+                    _deleteEvent.value = CommentDeleteEvent.Deleted
+                },
+                onFailure = { throwable ->
+                    _pendingDelete.value = null
+                    _deleteEvent.value = CommentDeleteEvent.Error(throwable.toApiException())
+                }
+            )
+
+            _isDeleting.value = false
+        }
+    }
+
+    fun consumeDeleteEvent() {
+        _deleteEvent.value = null
+    }
+
     @OptIn(ExperimentalTime::class)
-    private fun updateIssueCommentCount(issueNumber: Int) {
+    private fun updateIssueCommentCount(issueNumber: Int, delta: Int) {
         val current = _state.value as? UIState.Success ?: return
         if (current.issue.number != issueNumber) return
         _state.value = current.copy(
             issue = current.issue.copy(
-                commentsCount = current.issue.commentsCount + 1
+                commentsCount = (current.issue.commentsCount + delta).coerceAtLeast(0)
             )
         )
     }

@@ -47,6 +47,10 @@
     <string name="issue_closed_ago_reason">закрыто %s (%s)</string>
     <string name="issue_closed_completed">завершено</string>
     <string name="issue_closed_not_planned">не планируется</string>
+    <string name="issue_closed_duplicate">дубликат</string>
+    <string name="issue_closed_reopened">переоткрытие</string>
+
+
     <string name="relative_just_now">только что</string>
     <plurals name="relative_minutes">
         <item quantity="one">%d минуту назад</item>
@@ -82,7 +86,12 @@
     <string name="comment_new_action">Написать</string>
     <string name="comment_new_title">Новый комментарий</string>
     <string name="comment_edit_title">Редактирование комментария</string>
-    <string name="comment_edit">Редактировать комментарий</string>
+    <string name="comment_edit">Редактировать</string>
+    <string name="comment_delete">Удалить</string>
+    <string name="comment_delete_title">Удалить комментарий?</string>
+    <string name="comment_delete_message">Комментарий будет удалён без возможности восстановления.</string>
+    <string name="comment_delete_confirm">Удалить</string>
+    <string name="comment_deleted">Комментарий удалён</string>
     <string name="comment_placeholder">Напишите комментарий…</string>
     <string name="comment_editor_tab">Редактор</string>
     <string name="comment_preview_tab">Просмотр</string>
