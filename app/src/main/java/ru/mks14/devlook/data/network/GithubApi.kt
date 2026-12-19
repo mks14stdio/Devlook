@@ -1,6 +1,7 @@
 package ru.mks14.devlook.data.network
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -104,6 +105,13 @@ interface GithubApi {
         @Path("comment_id") commentId: Long,
         @Body request: IssueCommentRequestDto,
     ): IssueCommentDto
+
+    @DELETE("repos/{owner}/{repo}/issues/comments/{comment_id}")
+    suspend fun deleteIssueComment(
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("comment_id") commentId: Long,
+    )
 
     @GET("search/issues")
     suspend fun searchIssues(
