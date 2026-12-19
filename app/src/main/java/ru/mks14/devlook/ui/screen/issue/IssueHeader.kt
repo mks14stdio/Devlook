@@ -142,6 +142,16 @@ private fun IssueDates(
             )
 
             Issue.StateReason.Unknown -> stringResource(R.string.issue_closed_ago, time)
+            Issue.StateReason.Duplicate ->  stringResource(
+                R.string.issue_closed_ago_reason,
+                time,
+                stringResource(R.string.issue_closed_duplicate)
+            )
+            Issue.StateReason.Reopened ->  stringResource(
+                R.string.issue_closed_ago_reason,
+                time,
+                stringResource(R.string.issue_closed_reopened)
+            )
         }
     }
 
